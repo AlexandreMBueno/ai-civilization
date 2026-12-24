@@ -1,5 +1,5 @@
 // O mundo. Não conhece a tela: roda igual no jogo, no mundo paralelo (worker) e nos testes.
-import {TECHS,T,ERAS,civName,placeName,persName,g,jobName,COLS} from './text.js';
+import {TECHS,T,CATS,ERAS,civName,placeName,persName,g,jobName,COLS} from './text.js';
 export const N=128,NN=N*N,DT=.1,YEAR=30,TPY=YEAR/DT;
 export let W=null;
 let Hh,Rs,Am,Fi,Fc,Bu,We,La,Bt,Wt,Fe;const alias=()=>{Hh=W.h;Rs=W.res;Am=W.amt;Fi=W.fire;Fc=W.fc;Bu=W.burn;We=W.wear;La=W.lava;Bt=W.bt;Wt=W.wet;Fe=W.fert}; // atalhos para os mapas
@@ -95,7 +95,8 @@ const mem=(p,t)=>{p.mem.push([W.year,t]);if(p.mem.length>26)p.mem.splice(4,1)};
 
 /* ---------- povos, aldeias, pessoas ---------- */
 export const has=(c,t)=>!!(c&&c.tech[t]!==undefined);
-export const era=c=>{let e=0;for(const t in c.tech)e=Math.max(e,T[t].era);return e};
+// A época só conta o que o povo domina: ganhar Eletricidade na idade da pedra não faz uma era industrial.
+export const era=c=>{let e=0;for(const t in c.tech)if(T[t].era>e&&T[t].all.every(r=>c.tech[r]!==undefined))e=T[t].era;return e};
 export const civOf=o=>W.civ.get(o.civ);
 export function newCiv(lang,x,y,par,c){const id=++W.cid;let n;do n=civName(rnd,lang);while([...W.civ.values()].some(q=>q.n===n)||n.length<4);
   const free=COLS.filter(q=>![...W.civ.values()].some(z=>!z.end&&z.col===q));
@@ -143,7 +144,13 @@ function spot(v,t){const r=BT[t].r*.9,port=t==='porto',far=t==='roca'||t==='fabr
 export function place(v,t,prog=0){const k=(v.ns||={});if(k[t]>W.year)return null;const s=spot(v,t);if(!s){k[t]=W.year+.7;return null}return addB(v,t,s[0],s[1],prog)}
 const cnt=(l,t)=>{let n=0;for(const b of l)if(b.t===t&&!b.ruin)n++;return n};
 const HC=[4,6,9,13,26];
-export const homeMax=C=>has(C,'eletr')?4:has(C,'vapor')?3:has(C,'mat')?2:has(C,'ceram')?1:0;
+// Casas: cada etapa exige as anteriores, tempo para aprender a construir e uma aldeia do tamanho certo.
+export const HOME=[{},{t:'ceram',y:1,pop:0,gap:.2},{t:'mat',y:3,pop:14,gap:.4},{t:'vapor',y:6,pop:24,gap:.8},{t:'eletr',y:12,pop:40,gap:2.5}];
+export const homeMax=C=>{let l=0;while(l<4&&has(C,HOME[l+1].t))l++;return l};
+function homeUp(v,C,b,pop,st){const k=C.foco==='tec'?.6:1,cs=b.filter(q=>q.t==='casa'&&q.p>=1&&!q.ruin),n=cs.length;let m=0;while(m<4){const h=HOME[m+1];if(!has(C,h.t)||W.year-C.tech[h.t]<h.y*k||pop<h.pop)break;m++}
+  if(!m||!n)return;let q=null,s=1e9;for(const c of cs){if(c.lv>=m||W.year-(c.up??c.born)<(c.lv+1)*1.6*k)continue;const z=c.lv*1e4+d2(c.x,c.y,v.x,v.y);if(z<s){s=z;q=c}}if(!q)return;
+  const L=q.lv+1;if(W.year-(v.hu??-9)<HOME[L].gap*k)return;if(L===4&&cs.filter(c=>c.lv>=4).length+1>Math.max(1,n*.4))return;
+  const ct=L===1?{w:3}:L===2?{s:5}:L===3?{s:6,m:2}:{s:8,m:6};for(const k in ct)if(st[k]<ct[k])return;for(const k in ct)st[k]-=ct[k];q.lv=L;q.up=v.hu=W.year;q.p=.45;q.hp=1;W.bv++}
 
 /* ---------- caminhos ---------- */
 const G=new Float32Array(NN),FR=new Int32Array(NN),ST=new Int32Array(NN),CL=new Int32Array(NN);let stamp=0;const HP=new Int32Array(NN*2),HF=new Float32Array(NN*2);
@@ -211,9 +218,9 @@ function finish(p){const v=W.vil.get(p.vil),C=civOf(p);const i=p.tg;switch(p.st)
   case'chop':if(Rs[i]===1&&Am[i]>.2){p.ca={k:'w',n:2.2*Am[i]*(has(C,'ferro')?1.5:1)};Rs[i]=0;Am[i]=0;We[i]=Math.max(We[i],.1)}break;
   case'mine':if(Rs[i]>2&&Am[i]>.03){Am[i]-=.028;p.ca={k:Rs[i]===3?'s':'m',n:1.6*(has(C,'vapor')?1.8:1)};if(Am[i]<=.03){Rs[i]=0;Am[i]=0}}break;
   case'fish':{const n=1.9*(has(C,'nav')?1.4:1);if(p.hun>.45){p.hun=0;p.ca={k:'f',n:n-1}}else p.ca={k:'f',n};break}
-  case'farm':{const b=W.bld.get(i);if(b&&b.t==='roca'){const n=Math.min(b.g,.34);b.g-=n;const j=at(b.x,b.y);Fe[j]=Math.max(.08,Fe[j]-.0016);p.ca={k:'f',n:n*11*(has(C,'ferro')?1.3:1)*(has(C,'vapor')?1.4:1)}}break}
+  case'farm':{const b=W.bld.get(i);if(b&&b.t==='roca'){const n=Math.min(b.g,.34);b.g-=n;const j=at(b.x,b.y);Fe[j]=Math.max(.08,Fe[j]-(has(C,'adubo')?.0004:.0016));p.ca={k:'f',n:n*11*(C.foco==='campo'?1.3:1)*(has(C,'adubo')?1.25:1)*(has(C,'ferro')?1.3:1)*(has(C,'vapor')?1.4:1)}}break}
   case'hunt':{const a=W.an.find(q=>q.id===i);if(!a)break;if(d2(a.x,a.y,p.x,p.y)<4){if(a.k==='w'&&rnd()>.35+p.tr.cor*.4+(has(C,'bronze')?.25:0)){p.hp-=.45;if(p.hp<=0)die(p,'caçando lobos',a.c)}else{a.hp=0;a.by=1;if(a.k==='d')p.ca={k:'f',n:5};else mem(p,'Matou um lobo.')}}else if((p.ch=(p.ch||0)+1)<6)go(p,'hunt',a.x,a.y,i,.3);else p.ch=0;break}
-  case'build':{const b=W.bld.get(i);if(b&&b.p<1){b.p=Math.min(1,b.p+(b.t==='monumento'||b.t==='oraculo'?.035:b.t==='casa'||b.t==='roca'?.17:.08)*(has(C,'roda')?1.3:1));if(b.p>=1)built(b,v,C,p)}break}
+  case'build':{const b=W.bld.get(i);if(b&&b.p<1){b.p=Math.min(1,b.p+(b.t==='monumento'||b.t==='oraculo'?.035:b.t==='casa'||b.t==='roca'?.17:.08)*(has(C,'roda')?1.3:1)*(C.foco==='tec'?1.25:1));if(b.p>=1)built(b,v,C,p)}break}
   case'study':C.know+=.17*(.6+p.tr.cur)*(i?1.35:1)*(p.bless>W.year?2:1);if(rnd()<.004)mem(p,'Passou noites tentando entender as estrelas.');break;
   case'pray':p.faith=clamp(p.faith+.02);break;
   case'trade':{const o=W.vil.get(i);if(!o||!v)break;if(o.st.f>2){o.st.f--;p.hun=0}const O=civOf(o);if(O===C)break;if(C.rel[O.id]===undefined)contact(C,O,0,p);C.rel[O.id]=O.rel[C.id]=clamp(C.rel[O.id]+.005,-1,1);const k=v.st.w>v.st.s?'w':'s';if(v.st[k]>3&&o.st.f>8){v.st[k]-=2;o.st[k]+=2;o.st.f-=3;p.ca={k:'f',n:3}}else if(v.st.f>20){v.st.f-=3;o.st.f+=3}
@@ -226,11 +233,12 @@ function built(b,v,C,p){W.bv++;b.born=W.year;if(b.t==='templo'){ev('obra',`${v.n
 
 /* ---------- guerra ---------- */
 const power=C=>1+(has(C,'bronze')?.6:0)+(has(C,'ferro')?.9:0)+(has(C,'polv')?2.6:0)+(has(C,'eletr')?1.4:0);
-function hit(a,b,c){const dm=.16*power(civOf(a))*(.6+a.tr.cor*.8)*(a.bless>W.year?2:1)/(b.bless>W.year?2:1);b.hp-=dm;b.hurt=W.tick;if(b.hp<=0){a.kl++;die(b,'em batalha contra os '+civOf(a).n,c)}else if(!b.q&&W.year-b.b>14){b.path=null;b.go=0;b.st='fight';b.tm=.7;const da=.13*power(civOf(b))*(b.job==='soldier'?1.3:.5+b.tr.cor*.4);a.hp-=da;a.hurt=W.tick;if(a.hp<=0){b.kl++;die(a,'atacando '+(W.vil.get(b.vil)?.n||'inimigos'),c)}}}
+const PF={guerra:1.35,campo:.8,saude:.9,cult:.7},force=C=>power(C)*(PF[C.foco]||1);
+function hit(a,b,c){const dm=.16*force(civOf(a))*(a.q?.k==='raid'&&has(civOf(b),'forte')?.6:1)*(.6+a.tr.cor*.8)*(a.bless>W.year?2:1)/(b.bless>W.year?2:1);b.hp-=dm;b.hurt=W.tick;if(b.hp<=0){a.kl++;die(b,'em batalha contra os '+civOf(a).n,c)}else if(!b.q&&W.year-b.b>14){b.path=null;b.go=0;b.st='fight';b.tm=.7;const da=.13*force(civOf(b))*(b.job==='soldier'?1.3:.5+b.tr.cor*.4);a.hp-=da;a.hurt=W.tick;if(a.hp<=0){b.kl++;die(a,'atacando '+(W.vil.get(b.vil)?.n||'inimigos'),c)}}}
 function siege(p,t,C){let e=null;near(p.x,p.y,4.5,q=>{if(q.civ===t.civ){e=q;if(q.job==='soldier')return false}});const D=civOf(t),wc=(C.war[t.civ]||{}).e||p.q?.c||0;
   if(e){p.st='fight';hit(p,e,wc);return}
   const def=(folk.get(t.id)||[]).filter(q=>!q.gone&&W.year-q.b>14&&d2(q.x,q.y,t.x,t.y)<120);let me=0;near(t.x,t.y,8,q=>{if(q.civ===C.id&&q.q?.k==='raid')me++});
-  if(def.length>me*1.2){const q=pick(def);go(p,'raid',q.x,q.y,t.id,.1);return}
+  if(def.length*(has(D,'forte')?1.5:1)>me*1.2){const q=pick(def);go(p,'raid',q.x,q.y,t.id,.1);return}
   capture(t,C,wc)}
 export function capture(t,C,c){const D=civOf(t),burn=C.cult.war>.8&&rnd()<.5;const nm=D.n;
   const e=ev('conquista',burn?`Os ${C.n} arrasaram ${t.n}, dos ${nm}.`:`Os ${C.n} tomaram ${t.n} dos ${nm}.`,{c,x:t.x,y:t.y,v:t.id,civ:C.id,w:3});mark('conquer');tally(e,'lost');tag(D,'perda',e);
@@ -242,15 +250,15 @@ export function declare(A,B,c,why){if(A.war[B.id]||A===B)return;const e=ev('guer
 export function peace(A,B,c,why='cansados de enterrar os seus'){if(!A.war[B.id])return;const w=A.war[B.id];delete A.war[B.id];delete B.war[A.id];A.rel[B.id]=B.rel[A.id]=-.1;A.pz=B.pz=W.year;mark('peace');return ev('paz',`${A.n} e ${B.n} fazem as pazes, ${why}.`,{c:c||w.e,civ:A.id,w:2})}
 
 /* ---------- saber ---------- */
-export const nextTechs=C=>TECHS.filter(t=>!has(C,t.id)&&t.req.every(r=>has(C,r)));
-export const cost=C=>{const n=Object.keys(C.tech).length;return 40*Math.pow(1.36,n)};
+export const nextTechs=C=>TECHS.filter(t=>!has(C,t.id)&&t.all.every(r=>has(C,r)));
+export const cost=C=>{const n=Object.keys(C.tech).length;return 40*Math.pow(1.36,n*.8)};
 export function learn(C,t,c,txt){if(has(C,t))return;const e0=era(C);C.tech[t]=W.year;const vs=civVil.get(C.id)||[],v=vs[0];
   const e=ev('saber',txt||`Os ${C.n} descobriram: ${T[t].n}.`,{c,civ:C.id,x:v?.x,y:v?.y,w:T[t].era>=4||c?2:1});tally(e,'tech');if(c)tag(C,'t_'+t,e);
   if(t==='fogo')mark('fire');if(t==='agri')mark('farm');if(t==='filo'){C.love*=.6;C.fear*=.4;if(C.seen)ev('duvida',`Filósofos dos ${C.n} perguntam se você existe mesmo.`,{c:e,civ:C.id})}
   if(t==='ia'){mark('ia');C.iaY=W.year}
   if(era(C)>e0&&era(C)>1)ev('era',`Os ${C.n} entram na ${ERAS[era(C)]}.`,{c:c?e:0,civ:C.id,x:v?.x,y:v?.y,w:2});return e}
 /* ---------- doença e fogo ---------- */
-export function infect(p,c){if(p.sick||p.imm>W.year||p.gone||p.bless>W.year)return;p.sick=.5+rnd()*.35;p.sc=c}
+export function infect(p,c){if(p.sick||p.imm>W.year||p.gone||p.bless>W.year)return;const C=civOf(p),no=1-(has(C,'vacina')?.12:has(C,'sanea')?.45:1)*(C?.foco==='saude'?.7:1);if(no>0&&rnd()<no)return;p.sick=.5+rnd()*.35;p.sc=c}
 export function ignite(i,c=0,s=0){if(Fi[i]>0||Hh[i]<=W.sea||(Rs[i]!==1&&!Bt[i]&&!s))return false;Fi[i]=s||(3+rnd()*5);Fc[i]=c;W.fires.push(i);return true}
 function stepFire(){const l=W.fires;for(let k=l.length-1;k>=0;k--){const i=l[k];Fi[i]-=DT;const x=i%N,y=i/N|0;
     if(rnd()<.034*(1.35-Wt[i])*(raining(x,y)?.04:1)){const q=rnd()*8|0,X=x+DX[q],Y=y+DY[q];if(X>0&&Y>0&&X<N&&Y<N){const j=Y*N+X;if(Bu[j]<.4)ignite(j,Fc[i])}}
@@ -267,7 +275,7 @@ function stepP(p){p.px=p.x;p.py=p.y;const age=W.year-p.b;p.hun+=DT*.036*(age<14?
   else if(p.hp<1&&!p.sick)p.hp=Math.min(1,p.hp+DT*.012);
   const i=(p.y|0)*N+(p.x|0);
   if(Fi[i]>0&&Bt[i]===0||La[i]>0){p.hp-=DT*(La[i]>0?3:.42);if(p.hp<=0)return die(p,La[i]>0?'na lava':'queimad@',Fc[i]);if(p.st!=='flee'){const a=rnd()*6.28;if(go(p,'flee',clamp(p.x+Math.cos(a)*5,2,N-3),clamp(p.y+Math.sin(a)*5,2,N-3),0,.2))p.tm=0}}
-  if(p.sick>0){p.sick-=DT/YEAR;const C=civOf(p),m=has(C,'med')?.35:1;p.hp-=DT*.075*m*(age>50||age<6?1.6:1);if(rnd()<.03*m)near(p.x,p.y,1.5,q=>{if(q!==p&&rnd()<.5)infect(q,p.sc)});if(p.hp<=0)return die(p,'de peste',p.sc);if(p.sick<=0){p.sick=0;p.imm=W.year+25;mem(p,'Sobreviveu à peste.')}}
+  if(p.sick>0){p.sick-=DT/YEAR;const C=civOf(p),m=(has(C,'med')?.35:has(C,'ervas')?.7:1)*(C?.foco==='saude'?.6:1);p.hp-=DT*.075*m*(age>50||age<6?1.6:1);if(rnd()<.03*m)near(p.x,p.y,1.5,q=>{if(q!==p&&rnd()<.5)infect(q,p.sc)});if(p.hp<=0)return die(p,'de peste',p.sc);if(p.sick<=0){p.sick=0;p.imm=W.year+25;mem(p,'Sobreviveu à peste.')}}
   if(Hh[i]-W.sea<-.42&&!canSail(p)){p.hp-=DT*.8;if(p.hp<=0)return die(p,'afogad@',W.sc||W.landc?.[0]||0)}
   if(p.go){const l=p.path;let sp=1.9*(has(civOf(p),'roda')?1.18:1)*(age<7?.7:age>58?.72:1)*(p.st==='flee'||p.st==='raid'?1.35:p.st==='play'?1.2:1)*(p.ca?.88:1)*DT;const H=Hh[i]-W.sea;sp*=H<=-.42?1.7:H<0?.55:1+We[i]*.35;
     while(sp>0&&l&&p.pi<l.length){const last=p.pi===l.length-1,q=l[p.pi],o=(p.id%7-3)*.07;const tx=last?p.gx:q%N+.5+o,ty=last?p.gy:(q/N|0)+.5-o,dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);if(d>.01)p.an=Math.atan2(dx,dy);
@@ -310,10 +318,10 @@ function villageThink(v){const F=(folk.get(v.id)||[]).filter(p=>!p.gone),C=W.civ
   if(cl&&v.rl[1].length<3&&(v.go2||-9)<W.year-6){v.go2=W.year;const s=findSite(v,C);if(s){const e=ev('partida',`Sem árvores por perto, parte de ${v.n} foi procurar outra terra.`,{c:cl,x:v.x,y:v.y,v:v.id,civ:C.id});settle(v,s[0],s[1],e,Math.min(12,Math.ceil(pop*.4)),false)}}
   // ofícios
   const war=Object.keys(C.war).length>0,n=A.length,farms=b.filter(q=>q.t==='roca'&&q.p>=1).length;let need={};
-  let fw=clamp(.86-fpc*.13,.22,.88)*(1-C.dep*.55);if(v.boost?.k==='food'&&v.boost.y>W.year)fw=Math.min(.9,fw+.25);
+  let fw=clamp(.86-fpc*.13,.22,.88)*(1-C.dep*.55)*(C.foco==='tec'?.93:1);if(v.boost?.k==='food'&&v.boost.y>W.year)fw=Math.min(.9,fw+.25);
   const nf=Math.round(n*fw);need.farmer=Math.min(nf,Math.ceil(farms*1.25));let o=nf-need.farmer;need.gather=Math.min(o,Math.ceil((v.rl[2]?.length||0)*.6));o-=need.gather;need.fisher=Math.min(o,Math.ceil((v.rl.f?.length||0)*.5));o-=need.fisher;need.hunter=Math.min(o,W.deer>26?Math.ceil(W.deer/45):0);
   const un=b.some(q=>q.p<1);let rest=n-nf;const tk=(k,q)=>{q=Math.min(rest,Math.max(0,Math.round(q)));need[k]=q;rest-=q};
-  tk('builder',un?Math.max(1,n*.12):0);tk('soldier',war?n*(.2+C.cult.war*.18):has(C,'bronze')?n*.05*(1+C.cult.war):0);tk('wood',st.w<26?Math.max(1,n*.14):0);tk('miner',(has(C,'ceram')||C.dep>.9)&&(st.s<24||(has(C,'bronze')&&st.m<18))?Math.max(1,n*.1):0);
+  tk('builder',un?Math.max(1,n*.12):0);tk('soldier',war?n*(.2+C.cult.war*.18):has(C,'bronze')||C.foco==='guerra'?n*(.05*(1+C.cult.war)+(C.foco==='guerra'?.08:0)):0);tk('wood',st.w<26?Math.max(1,n*.14):0);tk('miner',(has(C,'ceram')||C.dep>.9)&&(st.s<24||(has(C,'bronze')&&st.m<18))?Math.max(1,n*.1):0);
   tk('scholar',(n*.07+cnt(b,'oficina')+cnt(b,'escola')*2.5)*(.6+C.cult.mind*.8)*(v.boost?.k==='study'&&v.boost.y>W.year?2:1));tk('priest',cnt(b,'templo')*1.4);tk('trader',n>9?Math.max(1,n*.05):0);
   const have={};for(const p of A){if(p.job==='child'){p.job='none';mem(p,g(p,'Cresceu em '+v.n+'.'))}if(p.job==='leader'){if(C.lead!==p.id)p.job='none';continue}have[p.job]=(have[p.job]||0)+1}
   for(const p of A){if(p.job==='leader'||p.q)continue;const j=p.job;if(j!=='none'&&have[j]<=(need[j]||0))continue;let bj=null,bs=.0001;for(const k in need){const s=(need[k]-(have[k]||0));if(s<=0)continue;const f=s*(k==='scholar'?.5+p.tr.cur:k==='soldier'?.5+p.tr.cor:k==='priest'?.5+p.faith:1);if(f>bs){bs=f;bj=k}}
@@ -328,8 +336,8 @@ function villageThink(v){const F=(folk.get(v.id)||[]).filter(p=>!p.gone),C=W.civ
   // vizinhos
   if(rnd()<.25)for(const q of W.vil.values()){if(q.civ===v.civ||q.camp)continue;const O=W.civ.get(q.civ),D=Math.sqrt(d2(q.x,q.y,v.x,v.y)),same=reg[at(q.x,q.y)]===reg[at(v.x,v.y)];if(!(same&&D<30||has(C,'nav')&&D<62))continue;
     if(C.rel[O.id]===undefined)contact(C,O,W.landc&&W.year-W.landc[1]<14&&same?W.landc[0]:cz(v,'orig','nasc')||cz(q,'orig','nasc')||(same?0:cz(C,'t_nav')),v);
-    else{let dr=.002-C.rel[O.id]*.016-(D<22?.012:.003)-(C.cult.war+O.cult.war-.9)*.009+(has(C,'filo')?.006:0)+(has(O,'filo')?.004:0)+(C.love>.4&&O.love>.4?.004:0)-(v.fam?.02:0)-(Math.abs(era(C)-era(O))>1?.003:0);C.rel[O.id]=O.rel[C.id]=clamp(C.rel[O.id]+dr,-1,1);
-      if(C.rel[O.id]<-.48&&!C.war[O.id]&&(C.pz||-99)<W.year-12&&(has(C,'bronze')||C.cult.war>.6)&&rnd()<.08*(.5+C.cult.war)){const pw=power(C)>power(O)*1.25;const c=cz(C,'t_polv','t_ferro','t_bronze','ordem')||(v.fam&&cz(v,'fome'))||(C.rc[O.id]&&W.year-C.rc[O.id][1]<30?C.rc[O.id][0]:0)||cz(v,'orig');declare(C,O,c,v.fam?'por comida':pw&&has(C,'polv')?'com armas de fogo':D<20?'por terras':'')}}}
+    else{let dr=.002-C.rel[O.id]*.016-(D<22?.012:.003)-(C.cult.war+O.cult.war-.9)*.009+(has(C,'filo')?.006:0)+(has(O,'filo')?.004:0)+(C.love>.4&&O.love>.4?.004:0)+((C.foco==='cult')+(O.foco==='cult'))*.006-(v.fam?.02:0)-(Math.abs(era(C)-era(O))>1?.003:0);C.rel[O.id]=O.rel[C.id]=clamp(C.rel[O.id]+dr,-1,1);
+      if(C.rel[O.id]<-.48&&!C.war[O.id]&&(C.pz||-99)<W.year-12&&(has(C,'bronze')||C.cult.war>.6)&&rnd()<.08*(.5+C.cult.war)){const pw=force(C)>force(O)*1.25;const c=cz(C,'t_polv','t_ferro','t_bronze','ordem',...(C.foco==='guerra'?['foco']:[]))||(v.fam&&cz(v,'fome'))||(C.rc[O.id]&&W.year-C.rc[O.id][1]<30?C.rc[O.id][0]:0)||cz(v,'orig');declare(C,O,c,v.fam?'por comida':pw&&has(C,'polv')?'com armas de fogo':D<20?'por terras':'')}}}
   if(war){const sol=F.filter(p=>p.job==='soldier'&&!p.q&&p.hp>.7);if(sol.length>=3&&rnd()<.3){let t=null,bd=1e9;for(const q of W.vil.values())if(C.war[q.civ]&&!q.camp){const d=d2(q.x,q.y,v.x,v.y);if(d<bd&&(has(C,'nav')||reg[at(q.x,q.y)]===reg[at(v.x,v.y)])){bd=d;t=q}}if(t)for(const p of sol){p.q={k:'raid',v:t.id,end:W.year+3,bad:0};mem(p,'Marchou contra '+t.n+'.');p.tm=0;if(p.path){p.path=null;p.go=0}}}}
   // pólvora
   if(has(C,'polv')&&!has(C,'eletr')&&cnt(b,'oficina')&&rnd()<.0009*(C.cz?.t_polv?6:1)){const q=b.find(q=>q.t==='oficina'&&q.p>=1&&!q.ruin);if(q){const e=ev('explosao',`A oficina de ${v.n} foi pelos ares com a pólvora.`,{c:cz(C,'t_polv'),x:q.x,y:q.y,v:v.id,civ:C.id,w:2});mark('boom');rmB(q,true);for(let a=-1;a<=1;a++)for(let d=-1;d<=1;d++)ignite(at(q.x+a,q.y+d),e,4);near(q.x,q.y,2.6,p=>die(p,'na explosão da oficina',e));W.fx=(W.fx||[]);W.fx.push(['boom',q.x,q.y])}}
@@ -340,9 +348,9 @@ function plan(v,C,b,pop,cp,farms,nf,war){const st=v.st,can=t=>{const c=BT[t].c;f
   if(has(C,'ceram')&&h('celeiro')<1+pop/45&&go1('celeiro'))return;if(pop>11&&has(C,'fogo')&&h('oficina')<1+pop/60&&go1('oficina'))return;
   if((C.love+C.fear>.35||pop>20&&C.cult.faith>.45)&&h('templo')<1&&go1('templo',cz(C,'fe')))return;if(has(C,'nav')&&h('porto')<1&&go1('porto'))return;if(has(C,'escr')&&pop>16&&h('escola')<1+pop/70&&go1('escola'))return;
   if((war||has(C,'bronze')&&pop>22)&&h('torre')<1+(war?1:0)+pop/50&&go1('torre'))return;
-  if(has(C,'vapor')&&pop>20&&h('fabrica')<1+pop/45&&go1('fabrica'))return;if(has(C,'atomo')&&pop>28&&h('usina')<1&&go1('usina'))return;if(has(C,'ia')&&pop>18&&!W.or?.[C.id]&&go1('oraculo')){(W.or||={})[C.id]=1;return}
+  if(has(C,'vapor')&&has(C,'mat')&&W.year-C.tech.vapor>4&&pop>20&&h('fabrica')<1+pop/45&&go1('fabrica'))return;if(has(C,'atomo')&&has(C,'eletr')&&has(C,'vapor')&&pop>28&&h('usina')<1&&go1('usina'))return;if(has(C,'ia')&&pop>18&&!W.or?.[C.id]&&go1('oraculo')){(W.or||={})[C.id]=1;return}
   if(has(C,'mat')&&pop>30&&h('monumento')<1&&go1('monumento'))return;
-  const m=homeMax(C);for(const q of b)if(q.t==='casa'&&q.p>=1&&q.lv<m&&!q.ruin){const L=q.lv+1,cs=L===1?{w:3}:L===2?{s:5}:L===3?{s:6,m:2}:{s:8,m:6};let ok=true;for(const k in cs)if(st[k]<cs[k])ok=false;if(ok){for(const k in cs)st[k]-=cs[k];q.lv=L;q.p=.45;q.hp=1;W.bv++}return}}
+  homeUp(v,C,b,pop,st)}
 export function findSite(v,C,rm=46){let b=null,bs=38;const sail=has(C,'nav');for(let k=0;k<70;k++){const a=rnd()*6.283,R=13+rnd()*(sail&&rnd()<.4?80:rm-13),x=v.x+Math.cos(a)*R|0,y=v.y+Math.sin(a)*R|0;if(x<7||y<7||x>N-8||y>N-8)continue;const same=reg[at(x,y)]===reg[at(v.x,v.y)];if(!same&&!sail)continue;let ok=true;for(const q of W.vil.values())if(d2(q.x,q.y,x,y)<(q.civ===v.civ?150:210)){ok=false;break}if(!ok)continue;const s=siteScore(x,y)-R*.3+(same?0:14);if(s>bs){bs=s;b=[x,y]}}return b}
 export function settle(v,x,y,c,n,hung){if(!v)return;const F=(folk.get(v.id)||[]).filter(p=>!p.gone&&!p.q&&p.job!=='leader'&&W.year-p.b>15&&W.year-p.b<46);if(F.length<4)return;F.sort((a,b)=>(b.sp?1:0)-(a.sp?1:0)+b.tr.cor-a.tr.cor);const G=new Set;for(const p of F){if(G.size>=n)break;G.add(p);const s=W.ppl.get(p.sp);if(s&&s.vil===v.id&&s.job!=='leader')G.add(s);for(const k of p.kids){const q=W.ppl.get(k);if(q&&q.vil===v.id&&W.year-q.b<14)G.add(q)}}
   const V=newVillage(v.civ,x+.5,y+.5,c,1);V.over=reg[at(x,y)]!==reg[at(v.x,v.y)];if(c)tag(V,'orig',c);const f=Math.min(v.st.f*.45,G.size*3);v.st.f-=f;V.st.f=f+4;const w=Math.min(v.st.w*.5,10);v.st.w-=w;V.st.w=w+5;for(const p of G){p.vil=V.id;p.q={k:'found',end:W.year+4,bad:0};p.path=null;p.go=0;p.tm=.1;p.hun*=.4;p.ca=null;mem(p,`Deixou ${v.n} ${hung?'fugindo da fome':'para fundar '+V.n}.`)}quick();return V}
@@ -351,9 +359,9 @@ export function settle(v,x,y,c,n,hung){if(!v)return;const F=(folk.get(v.id)||[])
 function civThink(C){const vs=civVil.get(C.id)||[];let n=0;for(const v of vs)n+=(folk.get(v.id)||[]).length;C.pop=n;C.peak=Math.max(C.peak,n);
   if(!n){C.end=W.year;const e=ev('extinto',`Os ${C.n} desapareceram do mundo.`,{c:cz(C,'perda')||cz(C,'lider'),civ:C.id,w:3});mark('extinct');for(const o of W.civ.values()){delete o.war[C.id]}return}
   if(!leader(C))chooseLeader(C);
-  C.know+=n*.0035*(.6+C.cult.mind*.8)*(has(C,'comp')?2.2:1)*(has(C,'impr')?1.3:1)*(has(C,'escr')?1.25:1);
-  if(C.know>=cost(C)){const o=nextTechs(C);if(o.length){C.know-=cost(C);const w=t=>1+(['bronze','ferro','polv'].includes(t.id)?C.cult.war*2:0)+(['nav'].includes(t.id)?C.cult.sea*2:0)+(['filo','escr','med'].includes(t.id)?C.cult.mind*2:0)+(t.id==='fogo'||t.id==='agri'?6:0);let s=0;for(const t of o)s+=w(t);let r=rnd()*s,p=o[0];for(const t of o){r-=w(t);if(r<=0){p=t;break}}
-      const c=p.id==='med'?cz(C,'peste'):p.id==='nav'?cz(C,'mar'):cz(C,'ideia');const via=c&&p.id==='med'?`Depois de tantos mortos pela peste, os ${C.n} criaram a Medicina.`:null;learn(C,p.id,c,via)}else C.know=0}
+  C.know+=n*.0035*(.6+C.cult.mind*.8)*(has(C,'comp')?2.2:1)*(has(C,'impr')?1.3:1)*(has(C,'escr')?1.25:1)*(C.foco==='tec'?1.4:C.foco==='guerra'?.85:1);
+  if(C.know>=cost(C)){const o=nextTechs(C);if(o.length){C.know-=cost(C);const w=t=>1+(['bronze','ferro','polv','forte'].includes(t.id)?C.cult.war*2:0)+(C.foco?t.cat===C.foco?12:CATS[C.foco].pre.has(t.id)?7:0:0)+(['nav'].includes(t.id)?C.cult.sea*2:0)+(['filo','escr','med'].includes(t.id)?C.cult.mind*2:0)+(t.id==='fogo'||t.id==='agri'?6:0);let s=0;for(const t of o)s+=w(t);let r=rnd()*s,p=o[0];for(const t of o){r-=w(t);if(r<=0){p=t;break}}
+      const c=p.id==='med'?cz(C,'peste'):p.id==='nav'?cz(C,'mar'):cz(C,'ideia',...(p.cat===C.foco?['foco']:[]));const via=c&&p.id==='med'?`Depois de tantos mortos pela peste, os ${C.n} criaram a Medicina.`:null;learn(C,p.id,c,via)}else C.know=0}
   if(has(C,'vapor')){let f=0;for(const v of vs)f+=cnt(vbld.get(v.id)||[],'fabrica');W.co2+=f*.011*(has(C,'atomo')?.25:1);if(C.cz?.t_vapor)tag(W,'clima',C.cz.t_vapor[0])}
   C.love=clamp(C.love-.0011*(has(C,'filo')?2:1));C.fear=clamp(C.fear-.0016);C.dep=clamp(C.dep-.0035);
   if(has(C,'filo')&&C.seen&&C.love<.12&&C.fear<.12&&!C.ath&&has(C,'impr')){C.ath=1;mark('doubt');ev('duvida',`Os ${C.n} já não acreditam em você.`,{civ:C.id,w:2})}
@@ -384,9 +392,9 @@ export const crop=(b)=>{const s=(W.year%1)*4|0;return s===3?.12:s===2?.85:1};
 /* ---------- um passo do mundo ---------- */
 export function step(){W.tick++;W.year+=1/TPY;const t=W.tick;if(t%5===0)quick();
   if(W.fires.length)stepFire();for(const p of plist)if(!p.gone)stepP(p);stepAnimals();nature();
-  if(t%10===0){for(const b of W.bld.values()){if(b.t==='roca'&&b.p>=1){const i=at(b.x,b.y),w=raining(b.x,b.y);b.g=Math.min(1,b.g+.062*crop(b)*(.25+Fe[i]*.95)*(w?1.7:1)*(zone('dry',b.x,b.y)?.05:1)*(temp(i)<.1?.25:1))}else if(b.ruin&&W.year>b.ruin)rmB(b);else if(!b.ruin&&b.hp<1)b.hp=Math.min(1,b.hp+.004)}
+  if(t%10===0){for(const b of W.bld.values()){if(b.t==='roca'&&b.p>=1){const i=at(b.x,b.y),ir=has(W.civ.get(W.vil.get(b.vil)?.civ),'irrig'),w=raining(b.x,b.y);b.g=Math.min(1,b.g+.062*crop(b)*(.25+Fe[i]*.95)*(w?1.7:ir?1.25:1)*(zone('dry',b.x,b.y)?ir?.5:.05:1)*(temp(i)<.1?.25:1))}else if(b.ruin&&W.year>b.ruin)rmB(b);else if(!b.ruin&&b.hp<1)b.hp=Math.min(1,b.hp+.004)}
     if(W.cool){W.cool=0;regions()}
-    for(const p of W.ppl.values()){const a=W.year-p.b;if(a>=46){const C=civOf(p),m=has(C,'med')?.42:1,l=p.bless>W.year?.05:1;if(rnd()<.0000145*Math.pow(1.115,a-46)*m*l*70){if(a>=100){mark('century');ev('morte',g(p,`${p.n} morreu aos ${Math.floor(a)} anos, a pessoa mais velha que o mundo já viu.`),{p:p.id,x:p.x,y:p.y,civ:p.civ})}die(p,'de velhice',0)}}else if(a<5&&rnd()<.00012*(has(civOf(p),'med')?.3:1))die(p,'de febre, ainda criança',0);if(!p.gone&&a>=100)mark('century')}
+    for(const p of W.ppl.values()){const a=W.year-p.b;if(a>=46){const C=civOf(p),m=(has(C,'med')?.42:1)*(C?.foco==='saude'?.7:1),l=p.bless>W.year?.05:1;if(rnd()<.0000145*Math.pow(1.115,a-46)*m*l*70){if(a>=100){mark('century');ev('morte',g(p,`${p.n} morreu aos ${Math.floor(a)} anos, a pessoa mais velha que o mundo já viu.`),{p:p.id,x:p.x,y:p.y,civ:p.civ})}die(p,'de velhice',0)}}else if(a<5&&rnd()<.00012*(has(civOf(p),'med')?.3:1))die(p,'de febre, ainda criança',0);if(!p.gone&&a>=100)mark('century')}
     // inverno mata quem não tem fogo
     if((W.year%1)>.75||W.cold>W.year){for(const p of W.ppl.values())if(rnd()<(W.cold>W.year?.0012:.0003)*(has(civOf(p),'fogo')?.25:1)*(temp(at(p.x,p.y))<.25?2.5:.7)){const c=W.cold>W.year?W.coldc:0,q=W.vil.get(p.vil);die(p,'de frio',c);if(c&&q){q.cd=(q.cd||0)+1;if(q.cd===3){q.cd=-40;tag(q,'perda',ev('frio',`O frio não perdoa ${q.n}. Faltam lenha e abrigo.`,{c,x:q.x,y:q.y,v:q.id,civ:q.civ}))}}}}}
   for(const v of W.vil.values())if((t+v.id*7)%20===0)villageThink(v);

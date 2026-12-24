@@ -1,10 +1,13 @@
 // Nomes, tecnologias, frases e o entendimento das mensagens divinas.
 export const TECHS=[
  {id:'fogo',n:'Fogo',era:0,req:[],d:'Aquece no inverno e afasta lobos.',risk:'Fogueiras podem incendiar a floresta.'},
+ {id:'ervas',n:'Ervas medicinais',era:1,req:['fogo'],d:'Chás e curativos. A peste mata menos.',risk:'Só alivia, não impede o contágio.'},
  {id:'agri',n:'Agricultura',era:1,req:['fogo'],d:'Plantações alimentam muito mais gente.',risk:'O solo se esgota.'},
  {id:'ceram',n:'Cerâmica',era:1,req:['fogo'],d:'Celeiros e casas de barro.',risk:'Quem tem estoque vira alvo.'},
  {id:'roda',n:'Roda',era:1,req:['ceram'],d:'Todos andam e carregam mais.',risk:'Doenças também viajam mais rápido.'},
  {id:'bronze',n:'Bronze',era:2,req:['ceram'],d:'Ferramentas melhores e as primeiras armas.',risk:'Vizinhos armados se estranham.'},
+ {id:'irrig',n:'Irrigação',era:2,req:['agri','ceram'],d:'Canais levam água às plantações, mesmo na seca.',risk:'Aldeias cheias precisam de mais terra.'},
+ {id:'forte',n:'Muralhas',era:2,req:['bronze'],d:'Quem ataca a aldeia sofre para entrar.',risk:'Muros também separam os povos.'},
  {id:'escr',n:'Escrita',era:2,req:['agri'],d:'O saber não morre com os velhos.',risk:'Leis e impostos também ficam escritos.'},
  {id:'nav',n:'Navegação',era:2,req:['roda'],d:'Barcos levam colonos além do mar.',risk:'Povos distantes se encontram.'},
  {id:'med',n:'Medicina',era:3,req:['escr'],d:'Vidas longas e menos peste.',risk:'Mais bocas para alimentar.'},
@@ -13,12 +16,25 @@ export const TECHS=[
  {id:'filo',n:'Filosofia',era:3,req:['escr'],d:'Povos conversam antes de lutar.',risk:'Começam a duvidar de você.'},
  {id:'polv',n:'Pólvora',era:4,req:['ferro'],d:'Exércitos quase imbatíveis.',risk:'Oficinas explodem.'},
  {id:'impr',n:'Imprensa',era:4,req:['filo'],d:'Ideias correm entre os povos.',risk:'Ideias dividem povos.'},
+ {id:'sanea',n:'Saneamento',era:4,req:['med','mat'],d:'Água limpa. A peste se espalha bem menos.',risk:'Cidades maiores, mais bocas.'},
+ {id:'vacina',n:'Vacina',era:5,req:['sanea','impr'],d:'Quase ninguém mais pega a peste.',risk:'Muito mais gente vive, e come.'},
  {id:'vapor',n:'Vapor',era:5,req:['ferro','mat'],d:'Fábricas multiplicam tudo.',risk:'A fumaça esquenta o mundo e o mar sobe.'},
+ {id:'adubo',n:'Adubo',era:5,req:['vapor','irrig'],d:'Colheitas maiores e solo que não cansa.',risk:'Fartura repentina enche as cidades.'},
  {id:'eletr',n:'Eletricidade',era:5,req:['vapor'],d:'Cidades acesas e prédios altos.',risk:'Cidades grandes, pestes grandes.'},
  {id:'atomo',n:'Átomo',era:6,req:['eletr'],d:'Energia limpa e sem fim.',risk:'Basta um líder com raiva.'},
  {id:'comp',n:'Computação',era:6,req:['eletr','impr'],d:'Descobertas em ritmo acelerado.',risk:'Eles começam a simular coisas.'},
  {id:'ia',n:'Inteligência Artificial',era:7,req:['comp'],d:'Eles criam o próprio mundo de agentes.',risk:'Alguém lá dentro vai fazer perguntas.'}];
 export const T=Object.fromEntries(TECHS.map(t=>[t.id,t]));
+// Caminhos: servem de filtro e de vocação. Toda vocação ajuda em uma coisa e cobra em outra.
+export const CATS={
+ guerra:{n:'Guerra',i:'espada',v:'guerreiro',l:['bronze','forte','ferro','polv','atomo'],up:'Mais soldados, e mais fortes.',dn:'Vizinhos desconfiam e o estudo anda mais devagar.',t:'para a guerra',r:'começam a treinar todas as manhãs'},
+ campo:{n:'Agricultura',i:'trigo',v:'agricultor',l:['agri','ceram','irrig','adubo'],up:'Colheitas bem maiores.',dn:'Lutam pior, e celeiro cheio atrai inveja.',t:'para a agricultura',r:'olham para a terra de outro jeito'},
+ saude:{n:'Medicina',i:'bencao',v:'curandeiro',l:['ervas','med','sanea','vacina'],up:'Vivem mais e resistem à peste.',dn:'Lutam um pouco pior.',t:'para a medicina',r:'passam a cuidar uns dos outros'},
+ tec:{n:'Tecnologia',i:'engrenagem',v:'inventor',l:['fogo','roda','nav','mat','vapor','eletr','comp','ia'],up:'Descobrem e constroem mais rápido.',dn:'Menos gente cuidando da comida.',t:'para a tecnologia',r:'não param de fazer perguntas'},
+ cult:{n:'Cultura',i:'cronica',v:'pensador',l:['escr','filo','impr'],up:'Fazem amigos com facilidade.',dn:'Exército fraco.',t:'para a cultura',r:'contam histórias até tarde em volta do fogo'}};
+for(const k in CATS)for(const t of CATS[k].l)T[t].cat=k;
+const pre=(t,s)=>{for(const r of T[t].req)if(!s.has(r)){s.add(r);pre(r,s)}return s};for(const k in CATS){const s=new Set;for(const t of CATS[k].l)pre(t,s);CATS[k].pre=s}
+for(const t of TECHS)t.all=[...pre(t.id,new Set)];
 export const ERAS=['Idade da Pedra','Era das Colheitas','Era do Bronze','Era Clássica','Era da Pólvora','Era Industrial','Era Atômica','Era das Máquinas'];
 
 const LANGS=[
