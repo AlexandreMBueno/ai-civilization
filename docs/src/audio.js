@@ -23,6 +23,7 @@ export function sfx(k){if(!ac)return;const t=now();if((k==='terra'||k==='broto')
   case'bencao':[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.09,1.6,'sine',.12));break;
   case'saber':[392,494,587,740,880].forEach((f,i)=>tone(f,t+i*.07,1.1,'triangle',.1));break;
   case'terra':noise(t,.5,320,90,.8);break;case'broto':tone(520+R()*160,t,.22,'triangle',.1,1.5);break;
+  case'enxame':[176,183,191,204].forEach(f=>tone(f,t,2.6,'sawtooth',.035,1.06));noise(t,2.6,4200,3000,.12,'bandpass',.5);break;
   case'lobo':tone(330,t,1.5,'sine',.16,1.45);tone(334,t+.1,1.6,'triangle',.06,1.3);break;
   case'voz':tone(220,t,1.8,'sine',.16,1.02);tone(330,t+.04,1.8,'sine',.1,1.01);tone(440,t+.1,1.6,'sine',.06);break;
   case'eco':tone(880,t,.7,'sine',.07);tone(1318,t+.11,.9,'sine',.055);break;

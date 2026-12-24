@@ -113,6 +113,27 @@ export const MARKS=[
  ['navio','Velas ao mar','Um navio parte para ver o que há além da costa.'],
  ['motor','Máquina a vapor','Um povo inventa o motor sozinho, depois de várias tentativas.'],
  ['alianca','Aliança','Dois povos prometem lutar juntos.'],
+ ['tame','Bicho amigo','Um povo doma um animal pela primeira vez.'],
+ ['wheat','Grão no chão','Alguém aprende a plantar observando trigo selvagem.'],
+ ['wine','Um brinde','Uvas esquecidas viram vinho.'],
+ ['mushroom','Visto de cima','Alguém come um cogumelo e percebe você.'],
+ ['cave','Lá no escuro','Alguém entra em uma caverna para ver o que tem dentro.'],
+ ['spring','Banho quente','Uma aldeia descobre águas que curam.'],
+ ['sacred','Raízes e fé','Um povo passa a rezar para uma árvore gigante.'],
+ ['treefall','Folhas no chão','Uma árvore sagrada cai.'],
+ ['wakeup','Ele acordou','Um vulcão adormecido entra em erupção sozinho.'],
+ ['gold','Febre do ouro','Uma aldeia fica rica, e todos os vizinhos ficam sabendo.'],
+ ['whale','Presente do mar','Uma baleia encalhada alimenta uma aldeia.'],
+ ['nowhale','Mar em silêncio','A última baleia do mundo morre.'],
+ ['dolphin','Carona','Um golfinho salva alguém de se afogar.'],
+ ['blown','Levado pelo vento','Um tornado carrega alguém até outro povo, com vida.'],
+ ['island','Ilhados','Você cerca uma aldeia de água.'],
+ ['eclipse','Meio-dia escuro','Um eclipse acaba com uma guerra.'],
+ ['bridge','Do outro lado','Um povo termina uma ponte.'],
+ ['brfall','Sem caminho','Uma ponte cai.'],
+ ['brcut','Ninguém passa','Um povo derruba a própria ponte para segurar um exército.'],
+ ['ped1','Eu ouvi','Você atende o pedido de uma aldeia.'],
+ ['ped7','Sempre por perto','Você atende sete pedidos no mesmo mundo.'],
  ['parallel','E se?','Você visita um mundo paralelo.']];
 
 // O que é cada construção: plural, ícone, para que serve e o que muda na aldeia.
@@ -139,4 +160,5 @@ export const OBRAS={
  lab:['casas dos inventores','saber','Gente curiosa desmontando tudo.','É aqui que tentam inventar o motor. Às vezes explode.'],
  catedral:['catedrais','templo','Uma torre que toca o céu, feita por gerações.','A fé e o ânimo do povo crescem muito.'],
  fonte:['praças reais','fonte','Água limpa no centro da cidade.','Deixa as pessoas mais felizes.'],
+ ponte:['pontes','ponte','Um caminho por cima da água.','Liga terras separadas. Passam mercadores, amigos e também exércitos.'],
  muralha:['muralhas','muro','Ninguém entra sem ser visto.','Quem ataca precisa derrubar o muro antes de tomar a aldeia.']};

@@ -1,5 +1,6 @@
 // O rumo de cada povo: vocação que nasce sozinha, grandes obras, exércitos, navios e as ordens que você dá.
 import * as S from './sim.js';
+import * as Pt from './ponte.js';
 import {T} from './text.js';
 const N=128,DT=.1,rnd=()=>S.rnd(),rr=(a,b)=>a+rnd()*(b-a),clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,d2=(a,b,c,d)=>(a-c)**2+(b-d)**2;
 const H=(x,y)=>S.W.h[S.at(x,y)]-S.W.sea,regAt=(x,y)=>S.reg[S.at(x,y)];
@@ -8,7 +9,7 @@ const towns=C=>(S.civVil.get(C.id)||[]).filter(v=>!v.camp&&v.pop>0),blds=v=>S.vb
 const has=(c,t)=>S.has(c,t),got=(v,t)=>blds(v).some(b=>b.t===t&&!b.ruin),done=(v,t)=>blds(v).find(b=>b.t===t&&b.p>=1&&!b.ruin);
 export const capital=C=>{const L=S.W.ppl.get(C.lead),vs=towns(C);let b=null,s=-1;for(const v of vs){const q=v.pop+(L&&L.vil===v.id?12:0)+(got(v,'castelo')||got(v,'palacio')?40:0);if(q>s){s=q;b=v}}return b};
 // O que cada obra pede de saber
-export const TR={casa:[],roca:['agri'],celeiro:['ceram'],oficina:['fogo'],templo:[],torre:['ceram'],escola:['escr'],porto:['nav'],monumento:['mat'],quartel:['bronze'],castelo:['mat','forte'],palacio:['mat','forte','escr'],moinho:['agri','roda'],mercado:['roda'],hospital:['med'],estaleiro:['carav'],lab:['mat','ferro'],catedral:['mat','filo'],fonte:['mat'],muralha:['forte'],fabrica:['mat','vapor'],usina:['vapor','eletr','atomo']};
+export const TR={casa:[],roca:['agri'],celeiro:['ceram'],oficina:['fogo'],templo:[],torre:['ceram'],escola:['escr'],porto:['nav'],monumento:['mat'],quartel:['bronze'],castelo:['mat','forte'],palacio:['mat','forte','escr'],ponte:['roda'],moinho:['agri','roda'],mercado:['roda'],hospital:['med'],estaleiro:['carav'],lab:['mat','ferro'],catedral:['mat','filo'],fonte:['mat'],muralha:['forte'],fabrica:['mat','vapor'],usina:['vapor','eletr','atomo']};
 const SIG={guerra:['quartel','muralha','castelo'],mar:['porto','estaleiro','mercado'],tec:['oficina','lab','escola'],campo:['celeiro','moinho','mercado'],saude:['templo','hospital','fonte'],cult:['templo','escola','catedral']};
 export const TIT=['Tribo','Reino','Império'];
 const RT={guerra:'Os $ passam o dia entre lanças e escudos. São um povo de guerra.',mar:'Os $ olham para o mar e querem saber o que há do outro lado.',tec:'Os $ desmontam tudo para ver como funciona. Querem inventar.',campo:'Os $ descobriram que gostam mesmo é da terra.',saude:'Os $ resolveram que ninguém deveria morrer cedo.',cult:'Os $ vivem de histórias, templos e ideias.'};
@@ -32,7 +33,7 @@ function works(C,vs){const W=S.W,cap=capital(C),k=pa(C);if(!cap)return;
   const pop=C.pop,tit=pop>=130&&vs.length>=5?2:pop>=45&&vs.length>=2&&has(C,'bronze')?1:0;if(tit>(C.tit||0)){C.tit=tit;S.mark(tit===2?'imperio':'reino');S.ev('imperio',tit===2?`Os ${C.n} agora são um império, com ${vs.length} aldeias e ${pop} pessoas.`:`Os ${C.n} já formam um reino. A capital é ${cap.n}.`,{civ:C.id,x:cap.x,y:cap.y,v:cap.id,w:3})}
   if((C.wy||0)<W.year-1.1&&k){C.wy=W.year;const c=C.foco?S.cz(C,'foco'):0;
     if(cap.pop>13&&!cap.forced.length){let t=SIG[k].find(t=>okT(C,t)&&!got(cap,t)&&!(t==='muralha'&&cap.mu)&&(t!=='porto'&&t!=='estaleiro'||coast(cap)));
-      if(!t&&cap.pop>26&&okT(C,'muralha')&&!cap.mu)t='muralha';if(!t&&(C.medo||0)>.4&&okT(C,'quartel')&&!got(cap,'quartel'))t='quartel';if(!t&&(pop>70||(C.medo||0)>.5)&&cap.pop>24&&okT(C,'castelo')&&!got(cap,'castelo'))t='castelo';
+      if(!t&&cap.pop>26&&okT(C,'muralha')&&!cap.mu)t='muralha';if(!t&&(C.medo||0)>.4&&okT(C,'quartel')&&!got(cap,'quartel'))t='quartel';if(!t&&(pop>50||C.tit||(C.medo||0)>.45)&&cap.pop>20&&okT(C,'castelo')&&!got(cap,'castelo'))t='castelo';
       if(!t&&(C.tit||0)>1&&okT(C,'palacio')&&!got(cap,'palacio'))t='palacio';if(!t&&cap.pop>34)t=['fonte','mercado','moinho'].find(t=>okT(C,t)&&!got(cap,t));if(t)want(cap,t,c,14)}
     for(const v of vs)if(v!==cap&&v.pop>24&&!v.forced.length){const t=SIG[k].slice(0,2).find(t=>okT(C,t)&&!got(v,t)&&!(t==='muralha'&&v.mu)&&(t!=='porto'&&t!=='estaleiro'||coast(v)));if(t)want(v,t,c,10);else if(v.pop>40&&okT(C,'mercado')&&!got(v,'mercado'))want(v,'mercado',0,10)}
     if(has(C,'nav')&&!vs.some(v=>got(v,'porto'))){const v=vs.filter(coast).sort((a,b)=>b.pop-a.pop)[0];if(v&&v.pop>9)want(v,'porto',0,10)}}
@@ -136,7 +137,7 @@ function obey(C,o,vs){const W=S.W,O=o.a&&W.civ.get(o.a);if(o.a&&(!O||O.end))retu
     case'povo':{let v=null,t=null,b=1e9;for(const q of W.vil.values()){if(q.civ===C.id||q.camp||C.rel[q.civ]!==undefined)continue;for(const z of vs)if(regAt(z.x,z.y)===regAt(q.x,q.y)){const d=d2(z.x,z.y,q.x,q.y);if(d<b){b=d;v=z;t=q}}}
       if(t){const L=(S.folk.get(v.id)||[]).filter(p=>!p.gone&&!p.q&&W.year-p.b>15&&W.year-p.b<50).sort((a,b)=>b.tr.cur-a.tr.cur).slice(0,4);if(!L.length)return 0;for(const p of L){p.q={k:'explore',x:t.x,y:t.y,c:o.c,end:W.year+7,bad:0};p.path=null;p.go=0;p.tm=.1;S.mem(p,'Partiu à procura de outros povos.')}S.ev('explora',`${L[0].n} e mais ${L.length-1} saem de ${v.n} à procura de outros povos.`,{c:o.c,civ:C.id,x:v.x,y:v.y,p:L[0].id,w:2});return 1}}
     case'mar':{if(!vs.some(v=>done(v,'porto')||done(v,'estaleiro'))){const v=vs.filter(coast).sort((a,b)=>b.pop-a.pop)[0];if(!v){S.ev('explora',`Os ${C.n} não têm nenhuma aldeia perto do mar.`,{c:o.c,civ:C.id});return 1}want(v,'porto',o.c,15);o.st='construindo um porto em '+v.n;return W.year-o.y>25}o.st='preparando o navio';return!!sail(C,o.c,o.o==='povo'?'povo':'')||W.year-o.y>12}
-    case'obra':{const sea=o.t==='porto'||o.t==='estaleiro',there=v=>got(v,o.t)||o.t==='muralha'&&v.mu,nm=o.t==='muralha'?'muralha':S.BT[o.t].n.toLowerCase();let v=o.v&&W.vil.get(o.v);if(!v||v.civ!==C.id){v=null;o.go=0}
+    case'obra':{if(o.t==='ponte'){const l=[...vs].sort((a,b)=>b.pop-a.pop);if(!l.some(v=>Pt.ergue(C,v,o.c,1)))S.ev('obra',`Os ${C.n} procuraram, mas não há rio nem braço de mar que precise de ponte.`,{c:o.c,civ:C.id,x:vs[0].x,y:vs[0].y,w:2});return 1}const sea=o.t==='porto'||o.t==='estaleiro',there=v=>got(v,o.t)||o.t==='muralha'&&v.mu,nm=o.t==='muralha'?'muralha':S.BT[o.t].n.toLowerCase();let v=o.v&&W.vil.get(o.v);if(!v||v.civ!==C.id){v=null;o.go=0}
       if(o.go&&there(v))return 1;if(!v){const l=vs.filter(q=>!there(q)&&(!sea||coast(q))).sort((a,b)=>b.pop-a.pop),k=capital(C);v=l.includes(k)?k:l[0];if(!v){S.ev('obra',sea&&!vs.some(coast)?`Os ${C.n} não têm nenhuma aldeia perto do mar.`:`Todas as aldeias dos ${C.n} que podiam já têm: ${nm}.`,{c:o.c,civ:C.id,x:vs[0].x,y:vs[0].y,w:2});return 1}o.v=v.id}
       const q=v.forced.findIndex(f=>f[0]===o.t);if(q>=0){const f=v.forced.splice(q,1)[0];f[1]=o.c;v.forced.unshift(f)}else{if(o.go&&W.year-o.go>25)return 1;v.forced.unshift([o.t,o.c,W.year+25])}o.go||=W.year;o.st='juntando material em '+v.n;return 0}
     case'motor':{if(has(C,'vapor'))return 1;S.tag(C,'motor',o.c);(C.mot||={p:0,n:0}).b=1;if(!vs.some(v=>got(v,'lab'))){const v=capital(C);if(v)want(v,'lab',o.c,25);o.st='erguendo a casa dos inventores'}else o.st='tentando fazer a máquina girar';return W.year-o.y>60}}
@@ -146,7 +147,7 @@ export function orders(C,vs=towns(C)){if(!C.ord?.length||!vs.length)return;C.ord
 /* ---------- por povo e por passo ---------- */
 export function civStep(C,vs0){const W=S.W,vs=vs0.filter(v=>!v.camp&&v.pop>0);if(!vs.length)return;if(C.alvo&&has(C,C.alvo))C.alvo='';
   if(C.pop>15&&W.year-C.born>3&&W.year-(C.ry??-99)>(C.rumo?9:2))drift(C,vs);
-  fear(C,vs);works(C,vs);motor(C,vs);orders(C,vs);
+  fear(C,vs);works(C,vs);Pt.civ(C,vs);motor(C,vs);orders(C,vs);
   for(const k in C.al||{}){const O=W.civ.get(+k);if(!O||O.end){delete C.al[k];continue}C.rel[k]=O.rel[C.id]=Math.max(C.rel[k]??0,.55);for(const e in O.war)if(+e!==C.id&&!C.war[e]&&!C.al[e]){const E=W.civ.get(+e);if(E&&!E.end&&O.war[e]&&W.year-O.war[e].y<3)S.declare(C,E,O.war[e].e,'para defender os '+O.n)}}
   for(const k in C.war){const O=W.civ.get(+k);if(O&&!O.end&&(C.ax??-9)<W.year-(pa(C)==='guerra'?2:3.5)&&rnd()<.16){let me=0,he=0;for(const p of S.plist){if(p.civ===C.id)me++;else if(p.civ===O.id)he++}if(me*S.force(C)>he*S.force(O)*.55||pa(C)==='guerra')muster(C,O,C.war[k].e,pa(C)==='guerra'?.6:.48)}}
   const mar=pa(C)==='mar',so=!Object.keys(C.rel).length;if(has(C,'nav')&&C.pop>18){if((C.sy??-9)<W.year-(mar?3:so?5:12)&&rnd()<(mar?.12:so?.09:.03)&&!Object.keys(C.war).length)sail(C,mar?S.cz(C,'foco','rumo','t_nav'):S.cz(C,'t_nav'),so&&rnd()<.5?'povo':'');if(rnd()<(mar?.05:.02)&&W.nau.length<12){const v=vs[rnd()*vs.length|0];if(done(v,'porto')||done(v,'estaleiro'))trade(C,v)}}}

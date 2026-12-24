@@ -26,12 +26,13 @@
     <div id="time" class="card" role="group" aria-label="Velocidade do tempo"></div>
   </div>
   <nav id="tabs"></nav>
+  <div id="ped" class="card" role="status" hidden></div>
   <aside id="side" class="card" hidden></aside>
   <aside id="insp" class="card" hidden></aside>
   <div id="toasts" aria-live="polite"></div>
   <div id="coach" class="card" hidden></div>
   <div id="tip" class="card" hidden></div>
-  <div id="dock" class="card"><div id="groups" role="tablist"></div><div id="powers"></div></div>
+  <div id="dock" class="card"><div id="groups" role="tablist"></div><button class="go" data-go="l" aria-label="Poderes anteriores">‹</button><div id="powers"></div><button class="go" data-go="r" aria-label="Mais poderes">›</button></div>
 </div>
 <div id="fps" hidden></div>
 <div id="modal" hidden></div>
@@ -91,7 +92,7 @@
   try{
     const v=await Promise.race([fetch('version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():''),new Promise((_,x)=>setTimeout(x,4000))]);
     if(v&&localStorage.getItem('civ.v')!==v){
-      await Promise.all(['./','style.css','assets/predios.bin','assets/texturas.jpg','assets/madeira.jpg','assets/icones.webp',...['main','ui','sim','acts','text','render','models','fx','audio','mini','worker','rumo'].map(f=>'src/'+f+'.js')].map(f=>fetch(f,{cache:'reload'})));
+      await Promise.all(['./','style.css','assets/predios.bin','assets/texturas.jpg','assets/madeira.jpg','assets/icones.webp','assets/natureza.bin',...['main','ui','sim','acts','text','render','models','fx','audio','mini','worker','rumo','vida','ponte'].map(f=>'src/'+f+'.js')].map(f=>fetch(f,{cache:'reload'})));
       const velho=localStorage.getItem('civ.v');localStorage.setItem('civ.v',v);if(velho){location.reload();return}
     }
   }catch{}

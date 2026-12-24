@@ -1,8 +1,9 @@
 // O laço do jogo: tempo, câmera, cliques, salvamento e menus.
 import * as S from './sim.js';
-import {ACTS,apply,advance} from './acts.js';
+import {ACTS,apply,advance,impede} from './acts.js';
 import * as R from './render.js';
 import * as F from './fx.js';
+import {sobre,pontos} from './ponte.js';
 import * as A from './audio.js';
 import * as UI from './ui.js';
 import {MARKS,CATS} from './text.js';
@@ -33,7 +34,7 @@ const G={view,SNAPS,snapOf,fly(x,y,d){view.follow=0;G.track.on=0;view.tx=x;view.
 UI.boot(G);
 /* Toda interferência passa por aqui: guarda o mundo de antes, aplica e registra. */
 function act(a){const now=performance.now();const join=a.drag&&joinK===a.k&&now-joinT<900&&S.W.acts.length&&S.W.acts[S.W.acts.length-1].k===a.k;joinK=a.k;joinT=now;let s=null;if(!join){s=snapshot()}delete a.drag;S.rebuild();const r=apply({...a,join:join?1:0});if(r&&s)keep(r.id,s);if(r)coach('poder');if(st.side==='atos')UI.side();return r}
-function cast(k,x,y,o={}){if(!S.W)return;x=clamp(x,1,N-1.01);y=clamp(y,1,N-1.01);F.play(k,x,y,()=>act({k,x,y,...o}))}
+function cast(k,x,y,o={}){if(!S.W)return;x=clamp(x,1,N-1.01);y=clamp(y,1,N-1.01);const no=!o.civ&&impede(k,x,y);if(no){A.sfx('nada');UI.toast(`<span>${no}</span>`,{ms:3200});return}F.play(k,x,y,()=>act({k,x,y,...o}))}
 
 /* ---------- laço ---------- */
 function tick(n,budget){const t=performance.now();for(let i=0;i<n;i++){advance();if((i&3)===3&&performance.now()-t>budget)return false}return true}
@@ -42,7 +43,7 @@ function loop(now){requestAnimationFrame(loop);const gap=now-last;if(cfg.capf&&g
   const run=menu?!playing:!paused&&$('modal').hidden;if(run){acc+=dt*(menu?1:SPEED[speed])/S.DT;const n=Math.floor(acc);acc-=n;if(n&&!tick(n,20))acc=0;phase=(phase+dt/(menu?400:150))%1}
   if(S.W.fx?.length){for(const[k,x,y,...r]of S.W.fx.slice(-40))k==='seta'?F.arrow(x,y,...r):F.play(k,x,y,()=>{});S.W.fx=[]}
   if(menu&&!playing)view.tyaw+=dt*.025;else keysMove(dt);
-  R.light(phase,!cfg.cycle);F.step(dt,!run);F.field(run?dt:0);R.frame(dt,run?acc:1,T0);
+  R.light(phase,!cfg.cycle,F.escuro(dt));F.step(dt,!run);F.field(run?dt:0);R.frame(dt,run?acc:1,T0);
   if(!menu){news();if(now-uiT>260){uiT=now;UI.hud();UI.insp();const u=S.W.acts.length;badge()}if(now-labT>30){labT=now;drawLabels()}drawBubbles(dt);if(T0-saveT>35){saveT=T0;save()}if(followDead)epitaph()}
   if(now-ambT>200){ambT=now;let sea=0;for(let a=0;a<8;a++){const x=view.x+Math.cos(a*.785)*9,z=view.z+Math.sin(a*.785)*9;if(x<0||z<0||x>=N||z>=N||S.W.h[S.at(x,z)]<S.W.sea)sea+=.125}A.ambience({sea:sea*clamp(1.4-view.dist/90),high:clamp((view.dist-20)/80),night:R.U.night.value>.5,rain:F.rainNear(),on:run?1:.35});let e=0;for(const c of S.W.civ.values())if(!c.end)e=Math.max(e,S.era(c));A.setEra(e)}}
 let sideT=0,followDead=0;
@@ -77,15 +78,18 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 function click(e){const k=st.pow,g=R.groundAt(e.clientX,e.clientY),touch=e.pointerType!=='mouse';if(k==='voz'){const p=R.personAt(e.clientX,e.clientY,touch?34:26);if(p)UI.message(p.id);else UI.toast('<span>Clique em uma pessoa. Chegue mais perto se precisar.</span>');return}
   if(k){if(ACTS[k].drag&&!touch)return;if(g&&g.x>=0&&g.z>=0&&g.x<N&&g.z<N)cast(k,g.x,g.z);return}
   const p=view.dist<75&&R.personAt(e.clientX,e.clientY,touch?26:16);if(p){A.sfx('ui');UI.inspect({k:'per',id:p.id});if(view.follow&&view.follow!==p.id)view.follow=0;bubble(p,UI.thought(p));return}
+  if(g){let m=null,d=9;for(const q of S.W.lm){const z=(q.x-g.x)**2+(q.y-g.z)**2,r=q.k==='dorme'?20:q.k==='ancia'?7:3;if(z<r&&z<d+11){m=q;d=z}}if(m&&!S.W.bt[S.at(g.x,g.z)]){A.sfx('ui');UI.inspect({k:'lug',id:m.id});return}}
+  if(g){const b=sobre(g.x,g.z)||S.W.br.find(b=>{const[x,y,X,Y]=pontos(b);return g.x>x-.8&&g.x<X+.8&&g.z>y-.8&&g.z<Y+.8});if(b){A.sfx('ui');UI.inspect({k:'pon',id:b.id});return}}
+  if(view.dist<48){const a=R.animalAt(e.clientX,e.clientY,touch?26:18);if(a){A.sfx('ui');UI.inspect({k:'bic',id:a.id});return}}
   if(g&&view.dist<62){const b=R.buildAt(e.clientX,e.clientY,g);if(b&&S.W.vil.has(b.vil)){A.sfx('ui');UI.inspect(b.t==='fogueira'?{k:'vil',id:b.vil}:{k:'bld',id:b.id});return}for(const v of S.W.vil.values())if(v.mu&&Math.abs(Math.hypot(g.x-v.x,g.z-v.y)-v.mu.r)<.7){A.sfx('ui');UI.inspect({k:'mu',id:v.id});return}}
   if(g)for(const[k,l]of[['nau',S.W.nau],['arm',S.W.arm]])for(const a of l)if((a.x-g.x)**2+(a.y-g.z)**2<(view.dist>40?9:3)){A.sfx('ui');UI.DO[k](a.id);return}
   if(g){let b=null,bd=view.dist>50?30:12;for(const v of S.W.vil.values()){if(v.camp)continue;const d=(v.x-g.x)**2+(v.y-g.z)**2;if(d<bd){bd=d;b=v}}if(b){A.sfx('ui');UI.inspect({k:'vil',id:b.id});return}}if(st.insp&&!view.follow)UI.inspect(null)}
 cv.addEventListener('wheel',e=>{e.preventDefault();if(menu)return;const f=Math.exp(clamp(e.deltaY,-120,120)*.0016),o=view.td;view.td=clamp(view.td*f,3.2,125);if(!view.follow&&view.td<o){const g=R.groundAt(e.clientX,e.clientY);if(g){const k=1-view.td/o;view.tx+=(clamp(g.x,0,N)-view.tx)*k;view.tz+=(clamp(g.z,0,N)-view.tz)*k}}coach('zoom')},{passive:false});
 // conta o que está dentro do círculo, para você saber em quem vai acertar antes de clicar
-let liveT=0;function under(k,g){if(g.x<0||g.z<0||g.x>=N||g.z>=N)return'Fora do mundo.';if(k==='voz')return'Chegue perto e escolha alguém.';const W=S.W,r2=Math.max(ACTS[k].r,1)**2,cs=new Map;let p=0,b=0;for(const q of W.ppl.values())if((q.x-g.x)**2+(q.y-g.z)**2<r2){p++;cs.set(q.civ,(cs.get(q.civ)||0)+1)}for(const q of W.bld.values())if(q.t!=='fogueira'&&(q.x-g.x)**2+(q.y-g.z)**2<r2)b++;const o=[p&&p+(p>1?' pessoas':' pessoa'),b&&b+(b>1?' construções':' construção')].filter(Boolean).join(' e '),c=[...cs].sort((a,b)=>b[1]-a[1]).slice(0,2).map(([i])=>W.civ.get(i)?.n).filter(Boolean).join(' e dos ');return o?`Dentro do círculo: ${o}${c?', dos '+c:''}.`:'Dentro do círculo: ninguém.'}
+let liveT=0;function under(k,g){if(g.x<0||g.z<0||g.x>=N||g.z>=N)return'Fora do mundo.';const no=impede(k,g.x,g.z);if(no)return no;if(k==='voz')return'Chegue perto e escolha alguém.';const W=S.W,r2=Math.max(ACTS[k].r,1)**2,cs=new Map;let p=0,b=0;for(const q of W.ppl.values())if((q.x-g.x)**2+(q.y-g.z)**2<r2){p++;cs.set(q.civ,(cs.get(q.civ)||0)+1)}for(const q of W.bld.values())if(q.t!=='fogueira'&&(q.x-g.x)**2+(q.y-g.z)**2<r2)b++;const o=[p&&p+(p>1?' pessoas':' pessoa'),b&&b+(b>1?' construções':' construção')].filter(Boolean).join(' e '),c=[...cs].sort((a,b)=>b[1]-a[1]).slice(0,2).map(([i])=>W.civ.get(i)?.n).filter(Boolean).join(' e dos ');return o?`Dentro do círculo: ${o}${c?', dos '+c:''}.`:'Dentro do círculo: ninguém.'}
 function keysMove(dt){const s=dt*620;if(!menu){if(keys.has('KeyW')||keys.has('ArrowUp'))pan(0,s);if(keys.has('KeyS')||keys.has('ArrowDown'))pan(0,-s);if(keys.has('KeyA')||keys.has('ArrowLeft'))pan(s,0);if(keys.has('KeyD')||keys.has('ArrowRight'))pan(-s,0);if(keys.has('KeyQ'))view.tyaw-=dt*1.6;if(keys.has('KeyE'))view.tyaw+=dt*1.6}
   if(G.track.on&&!menu){const a=S.W[G.track.k].find(q=>q.id===G.track.on);if(a){view.tx=a.x;view.tz=a.y}else G.track.on=0}
-  const k=st.pow,u=R.U.ring.value;if(k&&hover&&!menu&&!ACTS[k].global){const g=R.groundAt(hover.clientX,hover.clientY);if(g){u.set(g.x,g.z,ACTS[k].r,1);if(T0-liveT>.12){liveT=T0;UI.live(under(k,g))}R.U.ringC.value.set({furia:'#ff6a4a',criar:'#9dff8a',terra:'#ffc27a',dom:'#8ecbff'}[ACTS[k].g])}}else{const p=st.insp?.k==='per'&&S.W.ppl.get(st.insp.id);if(p&&!menu){u.set(p.x,p.y,.42,1);R.U.ringC.value.set('#ffe28a')}else u.w=0}}
+  const k=st.pow,u=R.U.ring.value;if(k&&hover&&!menu&&!ACTS[k].global){const g=R.groundAt(hover.clientX,hover.clientY);if(g){u.set(g.x,g.z,ACTS[k].r,1);if(T0-liveT>.12){liveT=T0;UI.live(under(k,g))}R.U.ringC.value.set({furia:'#ff6a4a',flora:'#9dff8a',comida:'#ff9ab0',bicho:'#ffd27a',terra:'#ffb36a',solo:'#e8f07a',dom:'#8ecbff'}[ACTS[k].g])}}else{const p=st.insp?.k==='per'&&S.W.ppl.get(st.insp.id);if(p&&!menu){u.set(p.x,p.y,.42,1);R.U.ringC.value.set('#ffe28a')}else u.w=0}}
 addEventListener('keydown',e=>{const tx=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);if(e.code==='Escape'){e.preventDefault();esc();return}if(menu||tx||e.ctrlKey||e.metaKey||e.altKey)return;keys.add(e.code);const s=st.insp?.k==='per'&&S.W.ppl.has(st.insp.id)?st.insp.id:0;
   if(e.code==='Space'&&!e.repeat){e.preventDefault();setSpeed(paused?speed:-1)}else if(/^Digit[1-4]$/.test(e.code))setSpeed(+e.code[5]-1);else if(e.code==='KeyB'&&!e.repeat){cfg.bord=!cfg.bord;sync()}else if(e.code==='KeyH')body.classList.toggle('hide');else if(e.code==='KeyF'&&s)G.follow(view.follow===s?0:s);else if(e.code==='KeyM'&&s){e.preventDefault();UI.message(s)}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());

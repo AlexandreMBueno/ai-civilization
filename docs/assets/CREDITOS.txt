@@ -1,4 +1,5 @@
 predios.bin: modelos de Quaternius (https://quaternius.com), CC0 1.0, obtidos em github.com/trebeljahr/quaternius-showcase e convertidos.
+natureza.bin: árvores, plantas, bichos, pedras, ponte e peças de castelo de Quaternius (https://quaternius.com), CC0 1.0, obtidos no mesmo repositório, com menos faces e cores ajustadas.
 texturas.jpg: texturas do Poly Haven (https://polyhaven.com), CC0 1.0.
 madeira.jpg: feita a partir de texturas.jpg (Poly Haven, CC0 1.0).
 icones.webp: Fluent Emoji 3D, Copyright (c) Microsoft Corporation, licença MIT (https://github.com/microsoft/fluentui-emoji).
