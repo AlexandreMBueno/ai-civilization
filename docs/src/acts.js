@@ -1,6 +1,7 @@
 // Os seus poderes. Cada ato vira o primeiro evento de uma cadeia de causa e efeito.
 import * as S from './sim.js';
 import {T,CATS,readMsg,intentName,g} from './text.js';
+import {orders,needs,capital} from './rumo.js';
 const {N,NN,at,clamp,rnd,pick,rr,d2,ev,mark,tag,cz,mem,near,has}=S;
 // k: tipo · g: grupo · r: alcance · drag: pode arrastar para pintar
 export const ACTS={
@@ -23,6 +24,7 @@ export const ACTS={
  peste:{n:'Peste',g:'furia',r:3,d:'Adoece quem estiver perto. Viaja com os mercadores.'},
  inverno:{n:'Longo inverno',g:'furia',r:0,global:1,d:'Dois anos de frio no mundo inteiro.'},
  bencao:{n:'Bênção',g:'dom',r:2.2,d:'Cura e protege. Quem recebe vive muito mais.'},
+ ordem:{n:'Ordem',g:'dom',r:0,pick:'ordem',d:'Mande um povo atacar, buscar aliados, explorar o mar ou construir. Eles obedecem na hora, se souberem como.'},
  saber:{n:'Tecnologia',g:'dom',r:0,pick:'tech',d:'Entregue qualquer descoberta a um povo, mesmo antes da hora.'},
  foco:{n:'Vocação',g:'',r:0,d:'O caminho que um povo segue.'},
  voz:{n:'Mensagem',g:'dom',r:1.2,pick:'msg',d:'Fale com um habitante. Ele decide o que fazer com isso.'}};
@@ -30,6 +32,8 @@ const vilNear=(x,y,r)=>{let b=null,d=r*r;for(const v of S.W.vil.values()){const 
 const where=(x,y)=>{const v=vilNear(x,y,16);if(v)return' perto de '+v.n;const b=S.biome(at(x,y));return b==='deep'||b==='shallow'?' no mar':b==='rock'?' nas montanhas':b==='desert'?' no deserto':b==='snow'?' na neve':b==='forest'?' na mata':' no campo'};
 const disc=(x,y,r,f)=>{for(let a=-Math.ceil(r);a<=r;a++)for(let b=-Math.ceil(r);b<=r;b++){const d=Math.hypot(a,b),X=(x+a)|0,Y=(y+b)|0;if(d<=r&&X>1&&Y>1&&X<N-2&&Y<N-2)f(Y*N+X,d,X,Y)}};
 const LAB={mata:'Você fez nascer uma floresta',fruto:'Você encheu a terra de frutos',minerio:'Você fez brotar pedra e metal',cervo:'Você soltou cervos',lobo:'Você soltou uma alcateia',povo:'Você trouxe um povo novo',chuva:'Você mandou chuva',erguer:'Você ergueu a terra',baixar:'Você afundou a terra',secar:'Você apagou os recursos',seca:'Você mandou uma seca',raio:'Você lançou um raio',terremoto:'Você sacudiu a terra',tsunami:'Você levantou o mar',vulcao:'Você abriu um vulcão',meteoro:'Você derrubou um meteoro',peste:'Você espalhou uma peste',inverno:'Você trouxe um longo inverno',bencao:'Você abençoou'};
+const OT={atacar:'atacar os $',paz:'fazer as pazes com os $',aliar:'se aliar aos $',povo:'procurar outro povo',mar:'explorar o mar',fundar:'fundar uma nova aldeia',motor:'inventar o motor'};
+const ordT=(C,a)=>{const O=a.a&&S.W.civ.get(a.a);if(a.o==='parar')return`Você cancelou uma ordem dos ${C.n}`;return`Você mandou os ${C.n} `+(a.o==='obra'?'construir: '+(a.t==='muralha'?'muralha':S.BT[a.t].n.toLowerCase()):OT[a.o].replace('$',O?.n))};
 // Sentimento dos povos próximos: amor pelo que ajuda, medo pelo que fere.
 function felt(x,y,r,love,fear,e){const s=new Set;for(const v of S.W.vil.values())if(d2(v.x,v.y,x,y)<r*r)s.add(v.civ);for(const id of s){const C=S.W.civ.get(id);if(!C||C.end)continue;if(!C.seen)ev('reacao',love>0?`Os ${C.n} percebem que há alguém no céu, e agradecem.`:`Os ${C.n} percebem que há alguém no céu, e têm medo.`,{c:e,civ:id,x,y});C.seen=1;C.ath=0;C.love=clamp(C.love+love);C.fear=clamp(C.fear+fear);tag(C,'fe',e)}return[...s].map(i=>S.W.civ.get(i))}
 const hurt=(v,e)=>v&&tag(v,'perda',e);
@@ -38,9 +42,9 @@ export function apply(a){const W=S.W;S.quick();
   let rec=a.join&&W.acts.length?W.acts[W.acts.length-1]:null;if(rec&&rec.k!==a.k)rec=null;
   let e;const {k,x=0,y=0}=a;
   if(rec){e=rec.id;rec.sub.push({...a,tick:W.tick})}
-  else{const p=a.p&&W.ppl.get(a.p),C=a.civ&&W.civ.get(a.civ);if((k==='voz'&&!p)||(k==='saber'&&(!C||C.end||has(C,a.t)))||(k==='foco'&&(!C||C.end||(C.foco||'')===a.f))||(k==='bencao'&&a.civ&&(!C||C.end)))return null;
-    const t=k==='voz'?`Você disse a ${p.n}: “${a.txt}”`:k==='saber'?`Você entregou ${T[a.t].n} aos ${C.n}`:k==='foco'?(a.f?`Você guiou os ${C.n} ${CATS[a.f].t}`:`Você deixou os ${C.n} escolherem o próprio caminho`):k==='bencao'&&C?`Você abençoou os ${C.n}`:LAB[k]+(ACTS[k].global?'':where(x,y));
-    const o=k==='voz'?{x:p.x,y:p.y,p:p.id,civ:p.civ}:k==='saber'||k==='foco'?{civ:C.id,x:S.civVil.get(C.id)?.[0]?.x,y:S.civVil.get(C.id)?.[0]?.y}:ACTS[k].global?{}:{x,y,...(C?{civ:C.id}:{})};
+  else{const p=a.p&&W.ppl.get(a.p),C=a.civ&&W.civ.get(a.civ);if((k==='voz'&&!p)||(k==='saber'&&(!C||C.end||has(C,a.t)))||(k==='foco'&&(!C||C.end||(C.foco||'')===a.f))||(k==='ordem'&&(!C||C.end||a.a&&(!W.civ.get(a.a)||W.civ.get(a.a).end||a.a===a.civ)||a.o==='obra'&&a.t!=='muralha'&&!S.BT[a.t]))||(k==='bencao'&&a.civ&&(!C||C.end)))return null;
+    const t=k==='voz'?`Você disse a ${p.n}: “${a.txt}”`:k==='saber'?`Você entregou ${T[a.t].n} aos ${C.n}`:k==='foco'?(a.f?`Você guiou os ${C.n} ${CATS[a.f].t}`:`Você deixou os ${C.n} escolherem o próprio caminho`):k==='ordem'?ordT(C,a):k==='bencao'&&C?`Você abençoou os ${C.n}`:LAB[k]+(ACTS[k].global?'':where(x,y));
+    const o=k==='voz'?{x:p.x,y:p.y,p:p.id,civ:p.civ}:k==='saber'||k==='foco'||k==='ordem'?{civ:C.id,x:S.civVil.get(C.id)?.[0]?.x,y:S.civVil.get(C.id)?.[0]?.y}:ACTS[k].global?{}:{x,y,...(C?{civ:C.id}:{})};
     e=ev('ato',t+'.',{...o,w:3});const E=S.evById(e);E.r=e;rec={id:e,k,y:W.year,tick:W.tick,t,x:o.x,z:o.y,n:0,deep:0,sub:[{...a,tick:W.tick}]};W.acts.push(rec);if(W.acts.length>160){const i=W.acts.findIndex(q=>q.n===0);W.acts.splice(i>=0&&i<150?i:0,1)}}
   const out=DO[k](a,e,W)||{};S.quick();return{id:e,...out}}
 const relief=(W,e)=>{W.landc=[e,W.year];S.rebuild();S.drown(e);for(const b of [...W.bld.values()]){const i=at(b.x,b.y);if(W.h[i]>4.5)S.rmB(b,true)}};
@@ -75,6 +79,9 @@ const DO={
  bencao({x,y,civ},e,W){let n=0;(civ?f=>{for(const p of [...W.ppl.values()])if(p.civ===civ)f(p)}:f=>near(x,y,2.2,f))(p=>{p.bless=W.year+45;p.hp=1;p.sick=0;p.hun=0;p.faith=clamp(p.faith+.4);p.bc=e;mem(p,'Sentiu uma luz quente e nunca mais foi '+(p.s?'o mesmo.':'a mesma.'));n++});const v=vilNear(x,y,7);if(v)tag(v,'fartura',e);felt(x,y,9,.12,-.03,e);return{none:!n}},
  foco({civ,f},e,W){const C=W.civ.get(civ);C.cb||={...C.cult};C.foco=f;C.cult={...C.cb,...({guerra:{war:.95},campo:{war:C.cb.war*.5},saude:{war:C.cb.war*.5,mind:Math.max(C.cb.mind,.6)},tec:{mind:.95},cult:{war:C.cb.war*.3,faith:.8,mind:Math.max(C.cb.mind,.7)}}[f]||{})};C.seen=1;C.love=clamp(C.love+.05);tag(C,'foco',e);
   if(f){ev('reacao',`Os ${C.n} ${CATS[f].r}.`,{c:e,civ});if(f==='campo')for(const v of S.civVil.get(civ)||[])tag(v,'fartura',e)}},
+ ordem({civ,o,a,t,q},e,W){const C=W.civ.get(civ);C.ord||=[];C.seen=1;tag(C,'ordem',e);if(o==='parar'){C.ord=C.ord.filter(z=>z.c!==q);return}
+  C.ord=C.ord.filter(z=>!(z.o===o&&(z.a||0)===(a||0)&&(z.t||'')===(t||''))&&!(a&&z.a===a));C.ord.push({o,a:a||0,t:t||'',c:e,y:W.year,v:0,go:0,st:''});if(C.ord.length>5)C.ord.shift();C.fear=clamp(C.fear+.03);
+  const nd=needs(C,o,t,a);if(nd.length)ev('reacao',`Os ${C.n} querem obedecer, mas antes precisam aprender ${nd.map(k=>T[k].n).join(' e ')}. Já começaram a estudar.`,{c:e,civ});orders(C)},
  saber({civ,t},e,W){const C=W.civ.get(civ),q=S.nextTechs(C).some(z=>z.id===t);S.learn(C,t,e,q?`Os ${C.n} acordaram sabendo: ${T[t].n}.`:`Os ${C.n} receberam ${T[t].n} sem entender de onde veio.`);C.seen=1;C.love=clamp(C.love+.2);tag(C,'ideia',e);tag(C,'fe',e)},
  voz({p:id,txt},e,W){return speak(W.ppl.get(id),txt,e,W)}};
 const a7=()=>{const u=new Set([...S.W.civ.values()].filter(c=>!c.end).map(c=>c.lang));const f=[0,1,2,3,4,5,6].filter(i=>!u.has(i));return f.length?pick(f):(rnd()*7)|0};

@@ -14,11 +14,13 @@ export const TECHS=[
  {id:'mat',n:'Alvenaria',era:3,req:['escr'],d:'Casas de pedra e monumentos.',risk:'Pedreiras devoram as montanhas.'},
  {id:'ferro',n:'Ferro',era:3,req:['bronze'],d:'Arados e espadas de ferro.',risk:'Guerras ficam mais mortais.'},
  {id:'filo',n:'Filosofia',era:3,req:['escr'],d:'Povos conversam antes de lutar.',risk:'Começam a duvidar de você.'},
+ {id:'carav',n:'Caravelas',era:3,req:['nav','bronze'],d:'Navios grandes cruzam o oceano e fundam colônias.',risk:'Levam gente, ideias e pestes.'},
  {id:'polv',n:'Pólvora',era:4,req:['ferro'],d:'Exércitos quase imbatíveis.',risk:'Oficinas explodem.'},
  {id:'impr',n:'Imprensa',era:4,req:['filo'],d:'Ideias correm entre os povos.',risk:'Ideias dividem povos.'},
  {id:'sanea',n:'Saneamento',era:4,req:['med','mat'],d:'Água limpa. A peste se espalha bem menos.',risk:'Cidades maiores, mais bocas.'},
  {id:'vacina',n:'Vacina',era:5,req:['sanea','impr'],d:'Quase ninguém mais pega a peste.',risk:'Muito mais gente vive, e come.'},
  {id:'vapor',n:'Vapor',era:5,req:['ferro','mat'],d:'Fábricas multiplicam tudo.',risk:'A fumaça esquenta o mundo e o mar sobe.'},
+ {id:'navap',n:'Navio a vapor',era:5,req:['carav','vapor'],d:'Qualquer costa fica perto.',risk:'Nenhuma ilha fica escondida.'},
  {id:'adubo',n:'Adubo',era:5,req:['vapor','irrig'],d:'Colheitas maiores e solo que não cansa.',risk:'Fartura repentina enche as cidades.'},
  {id:'eletr',n:'Eletricidade',era:5,req:['vapor'],d:'Cidades acesas e prédios altos.',risk:'Cidades grandes, pestes grandes.'},
  {id:'atomo',n:'Átomo',era:6,req:['eletr'],d:'Energia limpa e sem fim.',risk:'Basta um líder com raiva.'},
@@ -30,10 +32,12 @@ export const CATS={
  guerra:{n:'Guerra',i:'espada',v:'guerreiro',l:['bronze','forte','ferro','polv','atomo'],up:'Mais soldados, e mais fortes.',dn:'Vizinhos desconfiam e o estudo anda mais devagar.',t:'para a guerra',r:'começam a treinar todas as manhãs'},
  campo:{n:'Agricultura',i:'trigo',v:'agricultor',l:['agri','ceram','irrig','adubo'],up:'Colheitas bem maiores.',dn:'Lutam pior, e celeiro cheio atrai inveja.',t:'para a agricultura',r:'olham para a terra de outro jeito'},
  saude:{n:'Medicina',i:'bencao',v:'curandeiro',l:['ervas','med','sanea','vacina'],up:'Vivem mais e resistem à peste.',dn:'Lutam um pouco pior.',t:'para a medicina',r:'passam a cuidar uns dos outros'},
- tec:{n:'Tecnologia',i:'engrenagem',v:'inventor',l:['fogo','roda','nav','mat','vapor','eletr','comp','ia'],up:'Descobrem e constroem mais rápido.',dn:'Menos gente cuidando da comida.',t:'para a tecnologia',r:'não param de fazer perguntas'},
+ tec:{n:'Tecnologia',i:'engrenagem',v:'inventor',l:['fogo','roda','mat','vapor','eletr','comp','ia'],up:'Descobrem e constroem mais rápido.',dn:'Menos gente cuidando da comida.',t:'para a tecnologia',r:'não param de fazer perguntas'},
+ mar:{n:'Navegação',i:'barco',v:'navegador',l:['nav','carav','navap'],up:'Navios rápidos, que descobrem ilhas e fundam colônias.',dn:'Exército de terra um pouco mais fraco.',t:'para o mar',r:'não tiram os olhos do horizonte'},
  cult:{n:'Cultura',i:'cronica',v:'pensador',l:['escr','filo','impr'],up:'Fazem amigos com facilidade.',dn:'Exército fraco.',t:'para a cultura',r:'contam histórias até tarde em volta do fogo'}};
 for(const k in CATS)for(const t of CATS[k].l)T[t].cat=k;
 const pre=(t,s)=>{for(const r of T[t].req)if(!s.has(r)){s.add(r);pre(r,s)}return s};for(const k in CATS){const s=new Set;for(const t of CATS[k].l)pre(t,s);CATS[k].pre=s}
+for(const t of['mat',...pre('mat',new Set)])CATS.guerra.pre.add(t);
 for(const t of TECHS)t.all=[...pre(t.id,new Set)];
 export const ERAS=['Idade da Pedra','Era das Colheitas','Era do Bronze','Era Clássica','Era da Pólvora','Era Industrial','Era Atômica','Era das Máquinas'];
 
@@ -102,4 +106,37 @@ export const MARKS=[
  ['boom','Oficina pelos ares','A pólvora explode antes da hora.'],
  ['nuke','O botão','Um líder usa o átomo na guerra.'],
  ['ia','Mundo dentro do mundo','Um povo cria a própria inteligência artificial.'],
+ ['reino','Reino','Um povo junta aldeias em volta de uma capital.'],
+ ['imperio','Império','Um povo passa de 130 pessoas em cinco aldeias ou mais.'],
+ ['muro','Portões fechados','Uma aldeia se cerca com medo dos vizinhos.'],
+ ['batalha','Campo de batalha','Dois exércitos se encontram fora das aldeias.'],
+ ['navio','Velas ao mar','Um navio parte para ver o que há além da costa.'],
+ ['motor','Máquina a vapor','Um povo inventa o motor sozinho, depois de várias tentativas.'],
+ ['alianca','Aliança','Dois povos prometem lutar juntos.'],
  ['parallel','E se?','Você visita um mundo paralelo.']];
+
+// O que é cada construção: plural, ícone, para que serve e o que muda na aldeia.
+export const OBRAS={
+ casa:['casas','casa','Onde as famílias dormem e criam os filhos.','Cada casa abre espaço para mais gente nascer.'],
+ roca:['plantações','trigo','A comida da aldeia nasce aqui.','Rende mais com chuva, terra boa e irrigação.'],
+ celeiro:['celeiros','trigo','Guarda a colheita para os meses ruins.','A comida estraga menos. Se pegar fogo, a reserva some.'],
+ oficina:['oficinas','obra','Ferramentas, consertos e experiências.','A aldeia constrói e aprende mais rápido.'],
+ templo:['templos','templo','Lugar de rezar, agradecer ou pedir perdão.','A fé cresce e quem reza se cura melhor.'],
+ torre:['torres de guarda','torre','Vigia o horizonte dia e noite.','Atira flechas em quem cerca a aldeia.'],
+ escola:['escolas','cronica','Os mais velhos ensinam o que sabem.','O povo descobre coisas novas mais rápido.'],
+ porto:['portos','barco','Daqui saem barcos de pesca, de comércio e de exploração.','Traz peixe e permite cruzar o mar.'],
+ monumento:['monumentos','marcos','Uma história contada em pedra.','Aumenta o ânimo de quem mora perto.'],
+ fabrica:['fábricas','engrenagem','Máquinas a vapor trabalhando sem parar.','Produz muito, e a fumaça esquenta o mundo.'],
+ usina:['usinas','raio','A força do átomo acendendo as casas.','Energia para o povo inteiro, com um risco enorme.'],
+ oraculo:['Oráculos','olho','Uma máquina que pensa.','Responde perguntas que ninguém fez ainda.'],
+ quartel:['quartéis','espada','Onde os soldados treinam.','Os soldados desta aldeia lutam melhor.'],
+ castelo:['castelos','castelo','A casa de quem governa, protegida por muralhas próprias.','Atira em quem ataca e deixa a aldeia bem mais difícil de tomar.'],
+ palacio:['palácios','coroa','O coração do império.','Quase impossível de conquistar. Mostra a todos quem manda.'],
+ moinho:['moinhos','engrenagem','O vento vira farinha.','As plantações da aldeia rendem mais.'],
+ mercado:['mercados','mercado','Trocas, fofocas e gente de fora.','Entra um pouco de comida todo ano e a amizade com vizinhos cresce.'],
+ hospital:['hospitais','bencao','Quem chega doente sai andando.','Cura os doentes e segura as pestes.'],
+ estaleiro:['estaleiros','barco','Aqui nascem os navios grandes.','Permite viagens longas, comércio e colônias.'],
+ lab:['casas dos inventores','saber','Gente curiosa desmontando tudo.','É aqui que tentam inventar o motor. Às vezes explode.'],
+ catedral:['catedrais','templo','Uma torre que toca o céu, feita por gerações.','A fé e o ânimo do povo crescem muito.'],
+ fonte:['praças reais','fonte','Água limpa no centro da cidade.','Deixa as pessoas mais felizes.'],
+ muralha:['muralhas','muro','Ninguém entra sem ser visto.','Quem ataca precisa derrubar o muro antes de tomar a aldeia.']};

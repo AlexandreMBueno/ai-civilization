@@ -66,6 +66,7 @@
   <div class="row"><label for="capf">Quadros por segundo</label><select id="capf"><option value="30">30</option><option value="60">60</option><option value="0">Máximo do monitor</option></select></div>
   <div class="row"><label for="showfps">Mostrar FPS</label><input type="checkbox" id="showfps"></div>
   <div class="row"><label for="shadow">Sombras</label><input type="checkbox" id="shadow"></div>
+  <div class="row"><label for="bord">Fronteiras no mapa</label><input type="checkbox" id="bord"></div>
   <div class="row"><label for="cycle">Dia e noite</label><input type="checkbox" id="cycle"></div>
   <div class="row"><label for="vol">Volume dos efeitos</label><div class="v"><input type="range" id="vol" min="0" max="100"><output id="volO"></output></div></div>
   <div class="row"><label for="music">Música</label><input type="checkbox" id="music"></div>
@@ -77,9 +78,9 @@
   <h2>Controles</h2>
   <dl class="keys">
     <dt>Arrastar</dt><dd>Andar pelo mundo</dd><dt>Botão direito</dt><dd>Girar a câmera</dd><dt>Roda</dt><dd>Chegar perto ou longe</dd>
-    <dt>Clique</dt><dd>Escolher uma pessoa ou aldeia, ou usar o poder</dd>
+    <dt>Clique</dt><dd>Ver uma pessoa, construção, exército ou navio, ou usar o poder</dd>
     <dt>W A S D</dt><dd>Andar</dd><dt>Q E</dt><dd>Girar</dd><dt>Espaço</dt><dd>Pausar</dd><dt>1 a 4</dt><dd>Velocidade do tempo</dd>
-    <dt>F</dt><dd>Acompanhar quem está escolhido</dd><dt>M</dt><dd>Mandar mensagem a quem está escolhido</dd><dt>H</dt><dd>Esconder a interface</dd><dt>Esc</dt><dd>Largar o poder, fechar painéis, abrir o menu</dd>
+    <dt>F</dt><dd>Acompanhar quem está escolhido</dd><dt>M</dt><dd>Mandar mensagem a quem está escolhido</dd><dt>B</dt><dd>Mostrar ou esconder as fronteiras</dd><dt>H</dt><dd>Esconder a interface</dd><dt>Esc</dt><dd>Largar o poder, fechar painéis, abrir o menu</dd>
   </dl>
   <button class="b back" data-back>Voltar</button>
 </div></div>
@@ -90,7 +91,7 @@
   try{
     const v=await Promise.race([fetch('version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():''),new Promise((_,x)=>setTimeout(x,4000))]);
     if(v&&localStorage.getItem('civ.v')!==v){
-      await Promise.all(['./','style.css','assets/predios.bin','assets/texturas.jpg',...['main','ui','sim','acts','text','render','models','fx','audio','mini','worker'].map(f=>'src/'+f+'.js')].map(f=>fetch(f,{cache:'reload'})));
+      await Promise.all(['./','style.css','assets/predios.bin','assets/texturas.jpg',...['main','ui','sim','acts','text','render','models','fx','audio','mini','worker','rumo'].map(f=>'src/'+f+'.js')].map(f=>fetch(f,{cache:'reload'})));
       const velho=localStorage.getItem('civ.v');localStorage.setItem('civ.v',v);if(velho){location.reload();return}
     }
   }catch{}
