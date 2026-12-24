@@ -24,7 +24,7 @@ export function newWorld({seed=(Math.random()*1e9)|0,shape='continente',peoples=
     h:new Float32Array(NN),wet:new Float32Array(NN),fert:new Float32Array(NN),res:new Uint8Array(NN),amt:new Float32Array(NN),
     fire:new Float32Array(NN),fc:new Int32Array(NN),burn:new Float32Array(NN),wear:new Float32Array(NN),lava:new Float32Array(NN),bt:new Int32Array(NN),
     fires:[],zones:[],ppl:new Map(),dead:new Map(),vil:new Map(),bld:new Map(),civ:new Map(),an:[],
-    pid:0,vid:0,bid:0,cid:0,aid:0,eid:0,evs:[],acts:[],hist:[],marks:{},arm:[],nau:[],hv:0,bv:0,stat:{born:0,dead:0},landc:null,parent:0};
+    pid:0,vid:0,bid:0,cid:0,aid:0,eid:0,evs:[],acts:[],hist:[],marks:{},arm:[],nau:[],gr:1,hv:0,bv:0,stat:{born:0,dead:0},landc:null,parent:0};
   alias();const n=noise2(seed),m=noise2(seed+77),q=noise2(seed+191);
   const blobs=[];
   if(shape==='arquipelago'){const k=7;for(let i=0;i<k;i++){const a=i/(k-1)*6.283+rnd()*.35,R=i?rr(.29,.34):0;blobs.push([.5+Math.cos(a)*R,.5+Math.sin(a)*R,i?rr(.1,.135):.12])}}
@@ -83,7 +83,7 @@ const cellOf=(x,y)=>(y>>3)*16+(x>>3);
 function quick(){plist=[...W.ppl.values()];folk=new Map();cells=new Map();for(const v of W.vil.keys())folk.set(v,[]);for(const p of W.ppl.values()){folk.get(p.vil)?.push(p);const c=cellOf(p.x,p.y);let a=cells.get(c);a?a.push(p):cells.set(c,[p])}
   civVil=new Map();for(const c of W.civ.keys())civVil.set(c,[]);for(const v of W.vil.values())civVil.get(v.civ)?.push(v)}
 export function rebuild(){regions();quick();vbld=new Map();for(const v of W.vil.keys())vbld.set(v,[]);for(const b of W.bld.values())vbld.get(b.vil)?.push(b);W.hv++;W.bv++}
-export function bind(w){W=w;W.arm||=[];W.nau||=[];alias();for(const b of W.bld.values())if(!b.nc)claim(b);rebuild();return w}
+export function bind(w){W=w;W.arm||=[];W.nau||=[];alias();for(const b of W.bld.values())if(!b.nc)claim(b);rebuild();if(!W.gr)grow();else{solid.fill(0);for(const b of W.bld.values())if(GRAND[b.t])claim(b)}return w}
 function near(x,y,r,f){const a=Math.max(0,(x-r)>>3),b=Math.min(15,(x+r)>>3),c=Math.max(0,(y-r)>>3),d=Math.min(15,(y+r)>>3),R=r*r;for(let Y=c;Y<=d;Y++)for(let X=a;X<=b;X++){const l=cells.get(Y*16+X);if(l)for(const p of l)if(!p.gone&&d2(p.x,p.y,x,y)<=R&&f(p)===false)return}}
 
 /* ---------- eventos e causas ---------- */
@@ -136,20 +136,31 @@ export function die(p,how,c=0){if(p.gone)return;p.gone=1;const age=W.year-p.b,C=
 export function split(C,v,c,why){const N2=newCiv(C.lang,v.x,v.y,C,c);v.civ=N2.id;for(const p of folk.get(v.id)||[])p.civ=N2.id;quick();C.rel[N2.id]=N2.rel[C.id]=-.35;const e=ev('cisma',`${v.n} ${why} e se separou dos ${C.n}. Nasce o povo ${N2.n}.`,{c,x:v.x,y:v.y,civ:N2.id,v:v.id,w:3});mark('split');C.rc[N2.id]=N2.rc[C.id]=[e,W.year];chooseLeader(N2);W.bv++;return N2}
 
 /* ---------- construções ---------- */
-export const BT={fogueira:{r:1,c:{},n:'Praça'},casa:{r:1,c:{w:4},n:'Casa'},roca:{r:1.45,c:{w:1.5},n:'Plantação'},celeiro:{r:1.15,c:{w:6},n:'Celeiro'},oficina:{r:1.15,c:{w:7,s:2},n:'Oficina'},templo:{r:1.5,c:{w:6,s:6},n:'Templo'},torre:{r:.9,c:{w:4,s:6},n:'Torre de guarda'},escola:{r:1.35,c:{w:6,s:6},n:'Escola'},porto:{r:1.3,c:{w:9},n:'Porto'},monumento:{r:1.4,c:{s:16},n:'Monumento'},fabrica:{r:1.7,c:{s:10,m:8},n:'Fábrica'},usina:{r:1.9,c:{s:14,m:14},n:'Usina'},oraculo:{r:1.8,c:{s:12,m:18},n:'Oráculo'},quartel:{r:1.25,c:{w:8,s:6},n:'Quartel'},castelo:{r:1.75,c:{w:8,s:26},n:'Castelo'},palacio:{r:2.4,c:{w:14,s:40,m:8},n:'Palácio imperial'},moinho:{r:1.05,c:{w:9,s:4},n:'Moinho'},mercado:{r:1.25,c:{w:10},n:'Mercado'},hospital:{r:1.1,c:{w:6,s:8},n:'Hospital'},estaleiro:{r:1.6,c:{w:18,s:4},n:'Estaleiro'},lab:{r:1.35,c:{w:10,s:6,m:3},n:'Casa dos inventores'},catedral:{r:1.35,c:{w:6,s:22},n:'Catedral'},fonte:{r:1.25,c:{s:12},n:'Praça real'}};
+export const BT={fogueira:{r:1,c:{},n:'Praça'},casa:{r:1,c:{w:4},n:'Casa'},roca:{r:1.45,c:{w:1.5},n:'Plantação'},celeiro:{r:1.15,c:{w:6},n:'Celeiro'},oficina:{r:1.15,c:{w:7,s:2},n:'Oficina'},templo:{r:1.5,c:{w:6,s:6},n:'Templo'},torre:{r:.9,c:{w:4,s:6},n:'Torre de guarda'},escola:{r:1.35,c:{w:6,s:6},n:'Escola'},porto:{r:1.3,c:{w:9},n:'Porto'},monumento:{r:1.4,c:{s:16},n:'Monumento'},fabrica:{r:1.7,c:{s:10,m:8},n:'Fábrica'},usina:{r:1.9,c:{s:14,m:14},n:'Usina'},oraculo:{r:1.8,c:{s:12,m:18},n:'Oráculo'},quartel:{r:1.25,c:{w:8,s:6},n:'Quartel'},castelo:{r:4.1,c:{w:8,s:26},n:'Castelo'},palacio:{r:5.1,c:{w:14,s:40,m:8},n:'Palácio imperial'},moinho:{r:1.05,c:{w:9,s:4},n:'Moinho'},mercado:{r:1.25,c:{w:10},n:'Mercado'},hospital:{r:1.1,c:{w:6,s:8},n:'Hospital'},estaleiro:{r:1.6,c:{w:18,s:4},n:'Estaleiro'},lab:{r:1.35,c:{w:10,s:6,m:3},n:'Casa dos inventores'},catedral:{r:1.7,c:{w:6,s:22},n:'Catedral'},fonte:{r:1.25,c:{s:12},n:'Praça real'}};
 export function addB(v,t,x,y,prog=0){const b={id:++W.bid,t,x,y,vil:v.id,lv:0,p:prog,hp:1,g:.2,born:W.year,rot:rnd()*6.28,look:(rnd()*1e6)|0,ruin:0};
   if(t!=='fogueira'){const dx=v.x-x,dy=v.y-y;b.rot=Math.atan2(dx,dy)+rr(-.12,.12)}
   W.bld.set(b.id,b);vbld.get(v.id)?.push(b);const r=t==='roca'?1:0;for(let a=0;a<=r;a++)for(let c=0;c<=r;c++){const i=at(x-r*.5+a,y-r*.5+c);Bt[i]=b.id;Rs[i]=0;Am[i]=0}claim(b);W.bv++;return b}
 // a obra limpa todo o chão que ocupa, e nada volta a nascer ali
-function claim(b){b.nc=1;if(b.t==='roca'){b.nc=4;return}const r=BT[b.t].r*.88+.32,R=Math.ceil(r);let n=0;for(let a=-R;a<=R;a++)for(let c=-R;c<=R;c++){const X=(b.x|0)+a,Y=(b.y|0)+c;if(X<1||Y<1||X>N-2||Y>N-2||d2(X+.5,Y+.5,b.x,b.y)>r*r)continue;const i=Y*N+X;Rs[i]=0;Am[i]=0;if(!Bt[i])Bt[i]=b.id;if(Bt[i]===b.id)n++}b.nc=Math.max(1,n)}
+function claim(b){b.nc=1;if(b.t==='roca'){b.nc=4;return}const r=BT[b.t].r*.88+.32,R=Math.ceil(r);let n=0;for(let a=-R;a<=R;a++)for(let c=-R;c<=R;c++){const X=(b.x|0)+a,Y=(b.y|0)+c;if(X<1||Y<1||X>N-2||Y>N-2||d2(X+.5,Y+.5,b.x,b.y)>r*r)continue;const i=Y*N+X;Rs[i]=0;Am[i]=0;if(!Bt[i])Bt[i]=b.id;if(Bt[i]===b.id){n++;if(GRAND[b.t])solid[i]=1}}b.nc=Math.max(1,n);
+  if(GRAND[b.t]){const q=BT[b.t].r+1.7,Q=Math.ceil(q);for(let a=-Q;a<=Q;a++)for(let c=-Q;c<=Q;c++){const X=(b.x|0)+a,Y=(b.y|0)+c;if(X>0&&Y>0&&X<N-1&&Y<N-1&&d2(X+.5,Y+.5,b.x,b.y)<q*q){const i=Y*N+X;if(Rs[i]===1||Rs[i]===2){Rs[i]=0;Am[i]=0}}}}}
+// Castelo e palácio são enormes: escolhem o alto, aplainam o chão e tomam o lugar de casas e plantações.
+const GRAND={castelo:1,palacio:1},solid=new Uint8Array(NN),YIELD={roca:.5,casa:1,celeiro:1.6,oficina:1.8};
+function spotGrand(v,t,ox,oy){const r=BT[t].r,bl=[];let best=null,bs=1e9;for(const b of W.bld.values())if(d2(b.x,b.y,v.x,v.y)<1100)bl.push(b);
+  for(let k=0;k<300;k++){const R=r+1+k*.045,a=k*2.39996+v.id,x=v.x+Math.cos(a)*R,y=v.y+Math.sin(a)*R;if(x<r+2||y<r+2||x>N-r-3||y>N-r-3)continue;const i=at(x,y),h=Hh[i]-W.sea,g=reg[at(v.x,v.y)];if(h<.12||Hh[i]>3.4||reg[i]!==g)continue;let ok=true,sl=0;
+    for(let q=0;q<8&&ok;q++)for(const f of[.55,1.02]){const j=at(x+DX[q]*r*(q>3?.75:1)*f,y+DY[q]*r*(q>3?.75:1)*f),z=Hh[j]-W.sea;if(z<.06||reg[j]!==g||Math.abs(z-h)>1.7){ok=false;break}sl=Math.max(sl,Math.abs(z-h))}if(!ok)continue;
+    let s=sl*1.4-h*.7+R*.16;if(ox!==undefined)s+=Math.sqrt(d2(x,y,ox,oy))*.5;for(const b of bl){const m=r+BT[b.t].r*.85;if(d2(b.x,b.y,x,y)>=m*m)continue;if(!YIELD[b.t]){ok=false;break}s+=YIELD[b.t]+(b.lv||0)*.5}if(ok&&s<bs){bs=s;best=[x,y]}}return best}
+function settleGrand(t,x,y){const r=BT[t].r;for(const b of[...W.bld.values()]){const m=r+BT[b.t].r*.85;if(YIELD[b.t]&&d2(b.x,b.y,x,y)<m*m)rmB(b)}
+  const R=Math.ceil(r+2.2),L=[];let h=0,n=0;for(let a=-R;a<=R;a++)for(let c=-R;c<=R;c++){const X=(x|0)+a,Y=(y|0)+c;if(X<2||Y<2||X>N-3||Y>N-3)continue;const i=Y*N+X,d=Math.sqrt(d2(X+.5,Y+.5,x,y));if(Hh[i]-W.sea<.04||d>r+2.2)continue;L.push([i,d]);if(d<r){h+=Hh[i];n++}}if(!n)return;h=Math.max(W.sea+.3,h/n+.22);for(const[i,d]of L){const k=clamp((r+2.2-d)/1.9);Hh[i]=Math.max(W.sea+.05,Hh[i]+(h-Hh[i])*k*k*(3-2*k))}W.hv++}
+// mundos salvos antes das grandes obras: cada castelo cresce e procura um lugar onde caiba
+function grow(){W.gr=1;solid.fill(0);for(const b of[...W.bld.values()]){if(!GRAND[b.t]){claim(b);continue}const v=W.vil.get(b.vil);if(!v||b.ruin){b.k=.45;continue}rmB(b);const s=spotGrand(v,b.t,b.x,b.y);if(s){settleGrand(b.t,s[0],s[1]);b.x=s[0];b.y=s[1];b.rot=Math.atan2(v.x-b.x,v.y-b.y)}else b.k=.45;W.bld.set(b.id,b);vbld.get(v.id)?.push(b);if(s)claim(b);if(v.mu)v.mu.r=Math.max(v.mu.r,rim(v))}rebuild()}
 export function rmB(b,ruin,c){if(!W.bld.has(b.id))return;if(ruin&&!b.ruin&&b.p>=1&&b.t!=='roca'){b.ruin=W.year+9;W.bv++;return}
-  W.bld.delete(b.id);const l=vbld.get(b.vil);if(l){const k=l.indexOf(b);if(k>=0)l.splice(k,1)}for(let a=-4;a<=4;a++)for(let d=-4;d<=4;d++){const i=at(b.x+a,b.y+d);if(Bt[i]===b.id)Bt[i]=0}W.bv++}
-function spot(v,t){const r=BT[t].r*.9,port=t==='porto'||t==='estaleiro',big=t==='castelo'||t==='palacio'||t==='catedral',far=t==='roca'||t==='fabrica'||t==='usina',bl=[];let hi=null,hq=0;for(const b of W.bld.values())if(d2(b.x,b.y,v.x,v.y)<900)bl.push(b);
+  W.bld.delete(b.id);const l=vbld.get(b.vil);if(l){const k=l.indexOf(b);if(k>=0)l.splice(k,1)}const z=GRAND[b.t]?7:4;for(let a=-z;a<=z;a++)for(let d=-z;d<=z;d++){const i=at(b.x+a,b.y+d);if(Bt[i]===b.id){Bt[i]=0;solid[i]=0}}W.bv++}
+function spot(v,t){const r=BT[t].r*.9,port=t==='porto'||t==='estaleiro',big=t==='catedral',far=t==='roca'||t==='fabrica'||t==='usina',bl=[];let hi=null,hq=0;for(const b of W.bld.values())if(d2(b.x,b.y,v.x,v.y)<900)bl.push(b);
   for(let k=0;k<(port?190:210);k++){const R=(port?3:far?4.5:2.2)+k*(port?.09:.06),a=k*2.39996+v.id,x=v.x+Math.cos(a)*R,y=v.y+Math.sin(a)*R;if(x<3||y<3||x>N-4||y>N-4)continue;const i=at(x,y),h=Hh[i]-W.sea;if(h<.12||Hh[i]>3.2||reg[i]!==reg[at(v.x,v.y)])continue;
     let ok=true,w=0;for(let q=0;q<8;q++){const j=at(x+DX[q]*r,y+DY[q]*r),H=Hh[j]-W.sea;if(H<.04){w++;if(!port){ok=false;break}}if(Math.abs(H-h)>(big?.8:.62)){ok=false;break}}if(!ok||(port&&!w))continue;if(port){let s=0;for(let q=0;q<8;q++)for(const m of[1.5,2.5,3.5])if(oc[at(x+DX[q]*m,y+DY[q]*m)])s=1;if(!s)continue}
     if(t==='roca'&&Fe[i]<.28)continue;
     for(const b of bl){const m=r+BT[b.t].r+(t==='roca'&&b.t==='roca'?-.55:.12);if(d2(b.x,b.y,x,y)<m*m){ok=false;break}}if(ok){if(!big)return[x,y];if(!hi||Hh[i]>hi[2]+.05)hi=[x,y,Hh[i]];if(++hq>9)break}}return hi}
-export function place(v,t,prog=0){const k=(v.ns||={});if(k[t]>W.year)return null;const s=spot(v,t);if(!s){k[t]=W.year+.7;return null}return addB(v,t,s[0],s[1],prog)}
+export function place(v,t,prog=0){const k=(v.ns||={});if(k[t]>W.year)return null;const s=GRAND[t]?spotGrand(v,t):spot(v,t);if(!s){k[t]=W.year+.7;return null}if(GRAND[t])settleGrand(t,s[0],s[1]);return addB(v,t,s[0],s[1],prog)}
 const cnt=(l,t)=>{let n=0;for(const b of l)if(b.t===t&&!b.ruin)n++;return n};
 const HC=[4,6,9,13,26];
 // Casas: cada etapa exige as anteriores, tempo para aprender a construir e uma aldeia do tamanho certo.
@@ -169,7 +180,7 @@ export function route(ax,ay,bx,by,sail,max=6000){const s=at(ax,ay),e=at(bx,by);i
   G[s]=0;ST[s]=stamp;FR[s]=-1;push(s,hh(s));
   while(n&&it++<max){const i=pop();if(CL[i]===stamp)continue;CL[i]=stamp;if(i===e){const p=[];let q=i;while(q!==s&&q>=0){p.push(q);q=FR[q]}return p.reverse()}
     const x=i%N,y=i/N|0;for(let k=0;k<8;k++){const X=x+DX[k],Y=y+DY[k];if(X<1||Y<1||X>=N-1||Y>=N-1)continue;const j=Y*N+X;if(CL[j]===stamp)continue;const H=Hh[j]-W.sea;let c;
-      if(sail==='w'){if(!oc[j])continue;c=H>-.42?1.5:.8}else if(H<=-.42){if(!sail)continue;c=.8}else if(Hh[j]>=7||La[j]>0)continue;else c=1-.42*We[j]+(H<0?1.4:0)+(Rs[j]===1?.75:0)+Math.abs(Hh[j]-Hh[i])*1.3+(Bt[j]?2.2:0)+(Fi[j]>0?9:0);
+      if(sail==='w'){if(!oc[j])continue;c=H>-.42?1.5:.8}else if(H<=-.42){if(!sail)continue;c=.8}else if(Hh[j]>=7||La[j]>0)continue;else c=1-.42*We[j]+(H<0?1.4:0)+(Rs[j]===1?.75:0)+Math.abs(Hh[j]-Hh[i])*1.3+(Bt[j]?solid[j]?14:2.2:0)+(Fi[j]>0?9:0);
       if(sail&&sail!=='w'&&(H<=-.42)!==(Hh[i]-W.sea<=-.42))c+=4;const t=G[i]+c*(k>3?1.41:1);if(ST[j]!==stamp||t<G[j]){G[j]=t;ST[j]=stamp;FR[j]=i;push(j,t+hh(j))}}}
   return null}
 const canSail=p=>has(civOf(p),'nav');
@@ -196,7 +207,7 @@ function think(p){const v=W.vil.get(p.vil),age=W.year-p.b,C=civOf(p);
     case'hunter':{let a=null,bd=900;for(const q of W.an){if(q.k!=='d'&&(rnd()<.93||d2(q.x,q.y,p.x,p.y)>60))continue;const d=d2(q.x,q.y,p.x,p.y);if(d<bd){bd=d;a=q}}if(a&&go(p,'hunt',a.x,a.y,a.id,.4))return;break}
     case'wood':{const i=near8(p,v,1);if(i>=0)return go(p,'chop',i%N+.5,(i/N|0)+.5,i,has(C,'bronze')?1.7:2.6);break}
     case'miner':{const i=near8(p,v,has(C,'bronze')&&rnd()<.55&&v.rl[4]?.length?4:3);if(i>=0)return go(p,'mine',i%N+.5,(i/N|0)+.5,i,3);break}
-    case'builder':{const l=b.filter(q=>q.p<1);if(l.length){const q=l[0],a=rnd()*6.28,r=BT[q.t].r*.75;return go(p,'build',q.x+Math.cos(a)*r,q.y+Math.sin(a)*r,q.id,1.8)}break}
+    case'builder':{const l=b.filter(q=>q.p<1);if(l.length){const q=l[0],a=rnd()*6.28,r=BT[q.t].r*(GRAND[q.t]?1.04:.75);return go(p,'build',q.x+Math.cos(a)*r,q.y+Math.sin(a)*r,q.id,1.8)}break}
     case'scholar':{const q=of('escola')||of('oficina');return q?go(p,'study',q.x+rr(-1.3,1.3),q.y+rr(-1.3,1.3),q.id,4):home(p,v,'study',4)}
     case'priest':{const q=of('templo');return q?go(p,'pray',q.x+rr(-1.3,1.3),q.y+rr(-1.3,1.3),q.id,4):home(p,v,'pray',3)}
     case'trader':{const o=[...W.vil.values()].filter(q=>q.civ!==p.civ&&!q.camp&&(C.rel[q.civ]??-1)>-.15&&!C.war[q.civ]&&(d2(q.x,q.y,v.x,v.y)<1500||canSail(p))&&(canSail(p)||reg[at(q.x,q.y)]===reg[at(p.x,p.y)]));if(o.length&&rnd()<.5){const q=pick(o);return go(p,'trade',q.x+rr(-1,1),q.y+rr(-1,1),q.id,2)}break}
@@ -355,10 +366,12 @@ function villageThink(v){const F=(folk.get(v.id)||[]).filter(p=>!p.gone),C=W.civ
   v.mood=clamp(.45+clamp(fpc*.2,0,.35)-(v.fam?.4:0)+(war?-.12:.08)+cnt(b,'templo')*.06+C.love*.15-C.fear*.15)}
 // Muralha: um anel em volta da aldeia. Começa de madeira, vira pedra com o saber certo, cai se for rompida.
 const ring=(v,f)=>{const r=v.mu.r,n=Math.round(r*6.3/.7);for(let k=0;k<n;k++){const a=k/n*6.283;f(at(v.x+Math.cos(a)*r,v.y+Math.sin(a)*r))}};
-export function raiseWall(v,C,c){const l=(vbld.get(v.id)||[]).filter(b=>b.t!=='roca'&&b.t!=='porto'&&b.t!=='estaleiro'&&!b.ruin).map(b=>Math.sqrt(d2(b.x,b.y,v.x,v.y))+BT[b.t].r).sort((a,b)=>a-b);v.mu={r:clamp((l[Math.floor(l.length*.9)]||4)+.7,4.6,11),p:.05,hp:1,lv:has(C,'forte')?1:0,y:W.year};
+// o muro contorna quase todas as casas, e sempre o castelo inteiro
+function rim(v){const l=(vbld.get(v.id)||[]).filter(b=>b.t!=='roca'&&b.t!=='porto'&&b.t!=='estaleiro'&&!b.ruin).map(b=>Math.sqrt(d2(b.x,b.y,v.x,v.y))+BT[b.t].r).sort((a,b)=>a-b);let r=clamp((l[Math.floor(l.length*.9)]||4)+.7,4.6,11);for(const b of vbld.get(v.id)||[])if(GRAND[b.t]&&!b.ruin)r=Math.max(r,Math.min(17,Math.sqrt(d2(b.x,b.y,v.x,v.y))+BT[b.t].r+.6));return r}
+export function raiseWall(v,C,c){v.mu={r:rim(v),p:.05,hp:1,lv:has(C,'forte')?1:0,y:W.year};
   const F=C.md&&W.civ.get(C.md),s=v.mu.lv?'uma muralha':'uma paliçada';mark('muro');ev('obra',F&&!F.end&&(C.medo||0)>.2?`Com medo dos ${F.n}, ${v.n} começa a erguer ${s}.`:`${v.n} começa a erguer ${s}.`,{c:c||(F?C.war[F.id]?.e||C.rc[F.id]?.[0]:0)||0,x:v.x,y:v.y,v:v.id,civ:C.id,w:2});W.bv++}
 function wallStep(v,C,pop){const m=v.mu,q=Math.min(1.6,.5+pop/40);ring(v,i=>{if(Rs[i]===1||Rs[i]===2){Rs[i]=0;Am[i]=0}});if(m.at>W.tick-90)return;if(m.p<1){m.p=Math.min(1,m.p+.02*q);W.bv++}else if(m.hp<1){m.hp=Math.min(1,m.hp+.012*q);if(m.hp>=.5&&m.dn){m.dn=0;W.bv++}}
-  else if(!m.lv&&has(C,'forte')&&v.st.s>=16){v.st.s-=14;m.lv=1;m.p=.3;W.bv++}else if(W.year-m.y>14){m.y=W.year;const o=m.r;const l=(vbld.get(v.id)||[]).filter(b=>b.t!=='roca'&&b.t!=='porto'&&b.t!=='estaleiro'&&!b.ruin).map(b=>Math.sqrt(d2(b.x,b.y,v.x,v.y))+BT[b.t].r).sort((a,b)=>a-b);m.r=clamp((l[Math.floor(l.length*.9)]||4)+.7,o,11);if(m.r>o+1.2){m.p=.35;W.bv++}else m.r=o}}
+  else if(!m.lv&&has(C,'forte')&&v.st.s>=16){v.st.s-=14;m.lv=1;m.p=.3;W.bv++}else if(W.year-m.y>14){m.y=W.year;const o=m.r;m.r=Math.max(o,rim(v));if(m.r>o+1.2){m.p=.35;W.bv++}else m.r=o}}
 function plan(v,C,b,pop,cp,farms,nf,war){const st=v.st,can=t=>{const c=BT[t].c;for(const k in c)if(st[k]<c[k])return false;return true},go1=(t,c)=>{if(!can(t))return false;const q=place(v,t);if(!q)return false;for(const k in BT[t].c)st[k]-=BT[t].c[k];if(c)q.c=c;return true};
   if(v.forced.length){const f=v.forced[0];if(f[0]==='muralha'){if(v.mu){v.forced.shift();return}if(st.s>=14||st.w>=22){st.s>=14?st.s-=14:st.w-=20;raiseWall(v,C,f[1]);v.forced.shift();return}}else if(go1(f[0],f[1])){v.forced.shift();return}if(W.year>f[2])v.forced.shift();else if(rnd()<.6)return}
   if(cp<pop+3&&go1('casa'))return;if(has(C,'agri')&&farms*1.25<nf&&go1('roca'))return;const h=t=>cnt(b,t);

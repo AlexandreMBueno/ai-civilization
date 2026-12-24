@@ -91,7 +91,7 @@
   try{
     const v=await Promise.race([fetch('version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():''),new Promise((_,x)=>setTimeout(x,4000))]);
     if(v&&localStorage.getItem('civ.v')!==v){
-      await Promise.all(['./','style.css','assets/predios.bin','assets/texturas.jpg',...['main','ui','sim','acts','text','render','models','fx','audio','mini','worker','rumo'].map(f=>'src/'+f+'.js')].map(f=>fetch(f,{cache:'reload'})));
+      await Promise.all(['./','style.css','assets/predios.bin','assets/texturas.jpg','assets/madeira.jpg','assets/icones.webp',...['main','ui','sim','acts','text','render','models','fx','audio','mini','worker','rumo'].map(f=>'src/'+f+'.js')].map(f=>fetch(f,{cache:'reload'})));
       const velho=localStorage.getItem('civ.v');localStorage.setItem('civ.v',v);if(velho){location.reload();return}
     }
   }catch{}

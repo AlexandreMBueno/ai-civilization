@@ -1,7 +1,7 @@
 // Servidor local sem dependências:  node server.js  ->  http://localhost:5270
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, 'docs'), PORT = process.env.PORT || 5270;
-const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg' };
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 http.createServer((q, r) => {
   let p = path.normalize(decodeURIComponent(q.url.split('?')[0]));
   if (p === '/' || p === '\\') p = '/index.html';
