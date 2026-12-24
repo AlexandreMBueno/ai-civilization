@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI CIVILIZATION</title>
+<meta name="description" content="Um mundo com centenas de habitantes que vivem sozinhos. Você é a divindade: crie, destrua, fale com eles e veja o que acontece depois.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI CIVILIZATION">
+<meta property="og:description" content="Centenas de habitantes vivem sozinhos. Você decide quando interferir, e descobre o que isso causou.">
+<meta property="og:url" content="https://alexandrembueno.github.io/ai-civilization/">
+<meta property="og:image" content="https://alexandrembueno.github.io/ai-civilization/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f3a42">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f3a42'/><circle cx='16' cy='11' r='5' fill='%23ffb81f'/><path d='M4 24c4-6 8-6 12-2 4-5 8-5 12 0v4H4z' fill='%2363b37a'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="inmenu">
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="bubbles"></div>
+
+<div id="hud">
+  <div id="top">
+    <div id="stat" class="card"><b id="year"></b><span id="season"></span><i></i><span><b id="pop"></b> habitantes</span><span><b id="nv"></b> aldeias</span><span><b id="nc"></b> povos</span></div>
+    <div id="time" class="card" role="group" aria-label="Velocidade do tempo"></div>
+  </div>
+  <nav id="tabs"></nav>
+  <aside id="side" class="card" hidden></aside>
+  <aside id="insp" class="card" hidden></aside>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="coach" class="card" hidden></div>
+  <div id="tip" class="card" hidden></div>
+  <div id="dock" class="card"><div id="groups" role="tablist"></div><div id="powers"></div></div>
+</div>
+<div id="fps" hidden></div>
+<div id="modal" hidden></div>
+
+<div class="screen" id="main"><div class="box">
+  <h1>AI<br>CIVILIZATION</h1>
+  <p class="tag">Centenas de habitantes vivem sozinhos aqui. Você decide quando interferir, e descobre o que isso causou.</p>
+  <button class="b p" id="play">Jogar</button>
+  <button class="b" id="new">Novo mundo</button>
+  <button class="b" id="openSet">Configurações</button>
+  <button class="b" id="openKeys">Controles</button>
+  <button class="b" id="quit" hidden>Salvar e voltar ao início</button>
+</div></div>
+
+<div class="screen" id="create" hidden><div class="box">
+  <h2>Novo mundo</h2>
+  <div class="row"><label for="shape">Terra</label><select id="shape"><option value="continente">Um continente</option><option value="dois">Dois continentes</option><option value="arquipelago">Arquipélago</option></select></div>
+  <div class="row"><label for="peoples">Povos no início</label><div class="v"><input type="range" id="peoples" min="1" max="8" value="5"><output id="peoplesO">5</output></div></div>
+  <div class="row"><label for="cap">Limite de habitantes</label><select id="cap"><option>300</option><option selected>600</option><option>900</option></select></div>
+  <div class="row"><label for="seed">Semente</label><input type="text" id="seed" inputmode="numeric" maxlength="9" placeholder="Aleatória"></div>
+  <p class="note" id="warn" hidden>O mundo atual será substituído.</p>
+  <button class="b p" id="go">Criar mundo</button>
+  <button class="b back" data-back>Voltar</button>
+</div></div>
+
+<div class="screen" id="settings" hidden><div class="box">
+  <h2>Configurações</h2>
+  <div class="row"><label for="full">Tela cheia</label><input type="checkbox" id="full"></div>
+  <div class="row"><label for="res">Resolução</label><select id="res"><option value="auto">Automática</option><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="native">Nativa</option></select></div>
+  <div class="row"><label for="capf">Quadros por segundo</label><select id="capf"><option value="30">30</option><option value="60">60</option><option value="0">Máximo do monitor</option></select></div>
+  <div class="row"><label for="showfps">Mostrar FPS</label><input type="checkbox" id="showfps"></div>
+  <div class="row"><label for="shadow">Sombras</label><input type="checkbox" id="shadow"></div>
+  <div class="row"><label for="cycle">Dia e noite</label><input type="checkbox" id="cycle"></div>
+  <div class="row"><label for="vol">Volume dos efeitos</label><div class="v"><input type="range" id="vol" min="0" max="100"><output id="volO"></output></div></div>
+  <div class="row"><label for="music">Música</label><input type="checkbox" id="music"></div>
+  <div class="row"><label for="mvol">Volume da música</label><div class="v"><input type="range" id="mvol" min="0" max="100"><output id="mvolO"></output></div></div>
+  <button class="b back" data-back>Voltar</button>
+</div></div>
+
+<div class="screen" id="keys" hidden><div class="box">
+  <h2>Controles</h2>
+  <dl class="keys">
+    <dt>Arrastar</dt><dd>Andar pelo mundo</dd><dt>Botão direito</dt><dd>Girar a câmera</dd><dt>Roda</dt><dd>Chegar perto ou longe</dd>
+    <dt>Clique</dt><dd>Escolher uma pessoa ou aldeia, ou usar o poder</dd>
+    <dt>W A S D</dt><dd>Andar</dd><dt>Q E</dt><dd>Girar</dd><dt>Espaço</dt><dd>Pausar</dd><dt>1 a 4</dt><dd>Velocidade do tempo</dd>
+    <dt>F</dt><dd>Acompanhar quem está escolhido</dd><dt>M</dt><dd>Mandar mensagem a quem está escolhido</dd><dt>H</dt><dd>Esconder a interface</dd><dt>Esc</dt><dd>Largar o poder, fechar painéis, abrir o menu</dd>
+  </dl>
+  <button class="b back" data-back>Voltar</button>
+</div></div>
+
+<script>
+// O navegador guarda cópias por alguns minutos. Se saiu versão nova, baixa tudo de novo antes de abrir.
+(async()=>{
+  try{
+    const v=await Promise.race([fetch('version.txt',{cache:'no-store'}).then(r=>r.ok?r.text():''),new Promise((_,x)=>setTimeout(x,4000))]);
+    if(v&&localStorage.getItem('civ.v')!==v){
+      await Promise.all(['./','style.css','assets/predios.bin','assets/texturas.jpg',...['main','ui','sim','acts','text','render','models','fx','audio','mini','worker'].map(f=>'src/'+f+'.js')].map(f=>fetch(f,{cache:'reload'})));
+      const velho=localStorage.getItem('civ.v');localStorage.setItem('civ.v',v);if(velho){location.reload();return}
+    }
+  }catch{}
+  import('./src/main.js').catch(e=>{console.error(e);document.querySelector('.tag').textContent='Não consegui abrir o mundo. Este jogo precisa de WebGL 2: confira se a aceleração gráfica do navegador está ligada.'});
+})();
+</script>
+</body>
+</html>

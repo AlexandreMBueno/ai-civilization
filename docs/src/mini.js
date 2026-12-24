@@ -1,0 +1,5 @@
+// Mapa pequeno, em pixels, para comparar os dois mundos.
+import {N,NN,biome,bind} from './sim.js';
+const C={deep:[21,72,96],shallow:[52,140,150],snow:[232,238,244],rock:[128,122,112],beach:[214,186,122],desert:[212,166,92],forest:[86,138,62],grass:[118,160,74]};
+export function mini(W){const o=new Uint8ClampedArray(NN*4);for(let i=0;i<NN;i++){let c=C[biome(i)];let k=.9+Math.max(-.2,Math.min(.35,(W.h[i]-(W.h[i-N-1]??W.h[i]))*.5));if(W.res[i]===1)c=[52,104,48];if(W.burn[i]>.4)c=[48,42,38];if(W.lava[i]>0)c=[240,96,30];o[i*4]=c[0]*k;o[i*4+1]=c[1]*k;o[i*4+2]=c[2]*k;o[i*4+3]=255}
+  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));for(const v of W.vil.values()){if(v.camp)continue;const c=hex(W.civ.get(v.civ)?.col||'#ffffff'),r=v.pop>40?3:v.pop>18?2:1;for(let a=-r-1;a<=r+1;a++)for(let b=-r-1;b<=r+1;b++){const d=Math.hypot(a,b);if(d>r+.9)continue;const x=(v.x|0)+a,y=(v.y|0)+b;if(x<0||y<0||x>=N||y>=N)continue;const i=(y*N+x)*4,q=d>r?[255,255,255]:c;o[i]=q[0];o[i+1]=q[1];o[i+2]=q[2]}}return o}

@@ -1,0 +1,2 @@
+predios.bin: modelos de Quaternius (https://quaternius.com), CC0 1.0, obtidos em github.com/trebeljahr/quaternius-showcase e convertidos.
+texturas.jpg: texturas do Poly Haven (https://polyhaven.com), CC0 1.0.
