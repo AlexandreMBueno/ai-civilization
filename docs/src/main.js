@@ -91,13 +91,13 @@ function coach(k){if(k===-1)step=9;else if(k){const w=STEPS[step]?.[0];if(!(w===
 
 /* ---------- menus e ajustes ---------- */
 const show=id=>{for(const s of document.querySelectorAll('.screen'))s.hidden=s.id!==id};
-function setMenu(on){menu=on;body.classList.toggle('inmenu',on);show(on?'main':'');$('quit').hidden=!(on&&playing);$('new').hidden=on&&playing;if(on){keys.clear();G.power('');$('play').textContent=playing||saved?'Continuar':'Jogar';save()}else{A.start();cv.focus?.();drawLabels()}}
+function setMenu(on){menu=on;body.classList.toggle('inmenu',on);show(on?'main':'');$('quit').hidden=!(on&&playing);if(on){keys.clear();G.power('');$('play').textContent=playing||saved?'Continuar':'Jogar';save()}else{A.start();cv.focus?.();drawLabels()}}
 function enter(){playing=true;lastEv=S.W.eid;mk={...S.W.marks};view.td=34;view.tp=.82;const v=[...S.W.vil.values()].filter(v=>!v.camp).sort((a,b)=>b.pop-a.pop)[0];if(v){view.tx=v.x;view.tz=v.y}setMenu(false);setSpeed(0);UI.hud();UI.dock();coach();saveT=T0}
-$('play').onclick=()=>{if(playing)setMenu(false);else enter()};
+$('play').onclick=()=>{if(playing)setMenu(false);else if(saved)enter();else $('new').onclick()};
 $('quit').onclick=async()=>{await save();playing=false;UI.inspect(null);UI.openSide('');view.follow=0;view.td=62;view.tx=view.tz=N/2;setMenu(true)};
 $('new').onclick=()=>{$('warn').hidden=!saved;show('create')};$('openSet').onclick=()=>show('settings');$('openKeys').onclick=()=>show('keys');for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>show('main');
-$('peoples').oninput=e=>$('peoplesO').textContent=e.target.value;$('seed').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
-$('go').onclick=async()=>{$('go').textContent='Criando...';await wipe();await new Promise(r=>setTimeout(r,30));world({shape:$('shape').value,peoples:+$('peoples').value,cap:+$('cap').value,...($('seed').value?{seed:+$('seed').value}:{})});$('go').textContent='Criar mundo';enter();save()};
+const nPov=()=>+(document.querySelector('[name=pv]:checked')?.value||5),pvNote=()=>{const n=nPov();$('pvn').textContent=n===1?'Um povo só, com 26 pessoas. Outros podem nascer quando ele se dividir.':`${n} povos com 26 pessoas cada, espalhados pelo mapa.`;store.set('civ.povos',n)};{const n=store.get('civ.povos',5),r=document.querySelector(`[name=pv][value="${n}"]`);if(r)r.checked=true;pvNote()}$('peoples').onchange=pvNote;$('seed').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
+$('go').onclick=async()=>{$('go').textContent='Criando...';await wipe();await new Promise(r=>setTimeout(r,30));world({shape:$('shape').value,peoples:nPov(),cap:+$('cap').value,...($('seed').value?{seed:+$('seed').value}:{})});$('go').textContent='Criar mundo';enter();save()};
 function world(o){S.newWorld(o);ready()}
 function ready(){UI.inspect(null);UI.openSide('');for(const e of labels.values())e.remove();labels.clear();for(const b of bubbles)b.e.remove();bubbles=[];view.follow=0;view.x=view.z=view.tx=view.tz=N/2;R.reset();acc=0}
 function sync(){R.setRes(cfg.res==='auto'?autoK:cfg.res==='native'?'native':+cfg.res);R.setShadows(cfg.shadow);A.set({vol:cfg.vol/100,music:cfg.music,mvol:cfg.mvol/100});$('fps').hidden=!cfg.showfps;for(const k of['res','capf'])$(k).value=cfg[k];for(const k of['showfps','shadow','cycle','music'])$(k).checked=cfg[k];for(const k of['vol','mvol']){$(k).value=cfg[k];$(k+'O').textContent=cfg[k]+'%'}$('full').checked=!!document.fullscreenElement;store.set('civ.cfg',cfg)}

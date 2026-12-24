@@ -48,8 +48,8 @@
 
 <div class="screen" id="create" hidden><div class="box">
   <h2>Novo mundo</h2>
+  <fieldset class="seg"><legend>Quantos povos começam no mundo</legend><div id="peoples"><label><input type="radio" name="pv" value="1"><span>1</span></label><label><input type="radio" name="pv" value="2"><span>2</span></label><label><input type="radio" name="pv" value="3"><span>3</span></label><label><input type="radio" name="pv" value="4"><span>4</span></label><label><input type="radio" name="pv" value="5"><span>5</span></label><label><input type="radio" name="pv" value="6"><span>6</span></label><label><input type="radio" name="pv" value="7"><span>7</span></label><label><input type="radio" name="pv" value="8"><span>8</span></label></div><p id="pvn"></p></fieldset>
   <div class="row"><label for="shape">Terra</label><select id="shape"><option value="continente">Um continente</option><option value="dois">Dois continentes</option><option value="arquipelago">Arquipélago</option></select></div>
-  <div class="row"><label for="peoples">Povos no início</label><div class="v"><input type="range" id="peoples" min="1" max="8" value="5"><output id="peoplesO">5</output></div></div>
   <div class="row"><label for="cap">Limite de habitantes</label><select id="cap"><option>300</option><option selected>600</option><option>900</option></select></div>
   <div class="row"><label for="seed">Semente</label><input type="text" id="seed" inputmode="numeric" maxlength="9" placeholder="Aleatória"></div>
   <p class="note" id="warn" hidden>O mundo atual será substituído.</p>
