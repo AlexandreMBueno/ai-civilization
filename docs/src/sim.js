@@ -18,7 +18,7 @@ function noise2(seed){ // ruído de valor suave, com semente
   const v=(x,y)=>{const X=Math.floor(x),Y=Math.floor(y),u=s(x-X),w=s(y-Y);const a=h(X,Y),b=h(X+1,Y),c=h(X,Y+1),d=h(X+1,Y+1);return a+(b-a)*u+(c-a)*w+(a-b-c+d)*u*w};
   return(x,y,o=4)=>{let r=0,a=.5,t=0;for(let i=0;i<o;i++){r+=a*v(x,y);t+=a;a*=.5;x=x*2.03+17.1;y=y*2.03+9.7}return r/t};
 }
-export function newWorld({seed=(Math.random()*1e9)|0,shape='continente',peoples=5,cap=600}={}){
+export function newWorld({seed=(Math.random()*1e9)|0,shape='continente',peoples=5,gente=25,cap=600}={}){
   W={v:1,seed,shape,r:seed|0,tick:0,year:0,cap,sea:0,co2:0,warm:0,cold:0,sw:0,
     h:new Float32Array(NN),wet:new Float32Array(NN),fert:new Float32Array(NN),res:new Uint8Array(NN),amt:new Float32Array(NN),
     fire:new Float32Array(NN),fc:new Int32Array(NN),burn:new Float32Array(NN),wear:new Float32Array(NN),lava:new Float32Array(NN),bt:new Int32Array(NN),
@@ -50,8 +50,8 @@ export function newWorld({seed=(Math.random()*1e9)|0,shape='continente',peoples=
   const spots=[];for(let k=0;k<900;k++){const x=8+rnd()*(N-16)|0,y=8+rnd()*(N-16)|0,s=siteScore(x,y);if(s>0)spots.push([s,x,y])}
   spots.sort((a,b)=>b[0]-a[0]);const used=[];
   for(const sep of[34,26,20,15])for(const s of spots){if(used.length>=peoples)break;if(used.every(u=>d2(u[1],u[2],s[1],s[2])>sep*sep))used.push(s)}
-  const lg=[0,1,2,3,4,5,6].sort(()=>rnd()-.5);
-  used.forEach((s,k)=>{spawnPeople(s[1],s[2],26,lg[k%7])});
+  const lg=[0,1,2,3,4,5,6];for(let k=6;k>0;k--){const j=(rnd()*(k+1))|0;[lg[k],lg[j]]=[lg[j],lg[k]]}
+  used.forEach((s,k)=>{spawnPeople(s[1],s[2],gente,lg[k%7])});
   for(let k=0;k<44;k++)addAnimal('d');for(let k=0;k<9;k++)addAnimal('w');
   W.acts=[];rebuild();sample();ev('mundo',used.length===1?'Um povo desperta em um mundo novo.':used.length+' povos despertam em um mundo novo.',{w:3});
   return W;
@@ -110,9 +110,10 @@ export function newPerson(civ,vil,x,y,age,s,pa,ma){const C=W.civ.get(civ),i=(a,b
   W.ppl.set(p.id,p);folk.get(vil)?.push(p);const c=cellOf(x,y);cells.get(c)?.push(p)||cells.set(c,[p]);return p}
 export function spawnPeople(x,y,n=20,lang=(rnd()*7)|0,c=0){const C=newCiv(lang,x,y,null),v=newVillage(C.id,x,y);v.st.f=n*2.4;v.st.w=8;
   if(c){tag(C,'nasc',c);tag(v,'nasc',c)}
-  for(let k=0;k<n;k++){const kid=k>n*.7;const p=newPerson(C.id,v.id,x+rr(-1.5,1.5),y+rr(-1.5,1.5),kid?rr(2,13):rr(16,38),k%2);p.mem.push([W.year,'Chegou a '+v.n+' com os primeiros '+C.n+'.'])}
-  for(let k=0;k<2;k++)place(v,'casa',1);chooseLeader(C);return C}
+  const sp=1.5*Math.max(1,Math.sqrt(n/26));for(let k=0;k<n;k++){const kid=k>n*.7;const p=newPerson(C.id,v.id,x+rr(-sp,sp),y+rr(-sp,sp),kid?rr(2,13):rr(16,38),k%2);p.mem.push([W.year,'Chegou a '+v.n+' com os primeiros '+C.n+'.'])}
+  for(let k=0,h=Math.max(2,Math.round(n/12));k<h;k++)place(v,'casa',1);if(n>30){v.st.f=n*4;for(let k=0,q=0;k<900&&q<(n-26)*.9;k++){const a=rnd()*6.283,r=3+rnd()*9,i=at(x+Math.cos(a)*r,y+Math.sin(a)*r);if(!Rs[i]&&!Bt[i]&&Hh[i]-W.sea>.16&&Hh[i]<2.4){Rs[i]=2;Am[i]=1;q++}}}chooseLeader(C);return C}
 const leader=C=>W.ppl.get(C.lead);
+export const folkOf=id=>{let n=0;for(const p of W.ppl.values())if(p.civ===id)n++;return n};
 function chooseLeader(C,c=0){let b=null,bs=-1;const old=W.dead.get(C.lead);for(const p of W.ppl.values()){if(p.civ!==C.id||W.year-p.b<18)continue;const s=p.tr.amb+p.tr.cor*.4+(p.pa===C.lead||p.ma===C.lead?.6:0)+(p.ttl==='Profeta'?.5:0)+(p.bless>W.year?.4:0)+Math.min(p.kl*.04,.3);if(s>bs){bs=s;b=p}}
   C.lead=b?b.id:0;if(b){b.job='leader';mem(b,'Tornou-se líder dos '+C.n+'.');if(old)ev('lider',g(b,`${b.n} é @ nov@ líder dos ${C.n}.`.replace('@ nov@','@ nov@')),{c,p:b.id,civ:C.id,x:b.x,y:b.y})}return b}
 export function die(p,how,c=0){if(p.gone)return;p.gone=1;const age=W.year-p.b,C=civOf(p),v=W.vil.get(p.vil);W.ppl.delete(p.id);W.stat.dead++;tally(c,'dead');
