@@ -4,9 +4,7 @@
 
 **[▶ Jogar](https://alexandrembueno.github.io/ai-civilization/)**
 
-Um mundo com centenas de habitantes que vivem sozinhos: plantam, constroem, têm filhos, brigam e fundam povos. Você é a divindade. Crie florestas, entregue a pólvora cedo demais, solte um vulcão, fale com alguém e acompanhe o que cada ato seu causou, décadas depois. Em "E se eu não tivesse feito isso?", o jogo refaz a história sem o seu ato e compara os dois mundos.
-
-Cada povo segue o próprio caminho: uns erguem muralhas e castelos por medo dos vizinhos, outros cruzam o mar atrás de ilhas, outros tentam inventar o motor até ele parar de explodir. Os exércitos marcham pelo mapa, e você pode mandar um povo atacar, se aliar, explorar ou construir.
+Existe um mundo inteiro vivendo sem você. Gente que planta, tem filhos, teme os lobos, funda povos e vai à guerra pelos próprios motivos. Você é a divindade que observa lá de cima, até não resistir: uma chuva na hora certa, um vulcão na hora errada, a pólvora entregue cedo demais. Décadas depois, eles ainda vivem com o que você fez, e você pode ver como teria sido a história se não tivesse tocado em nada.
 
 Feito testando os modelos mais novos da OpenAI e da Anthropic.
 
